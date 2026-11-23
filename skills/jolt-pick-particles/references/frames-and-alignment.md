@@ -67,3 +67,21 @@ assume.
 
 Record the choice in the project record (`decisions[]`: what = "JOLT alignment", choice = keep | adopt:<arm>,
 evidence = the comparison).
+
+
+## Warp-frame z center and the XML thickness placeholder
+
+JOLT's `warp` output frame takes the volume center from the tilt series' Warp XML (`ImageDimensionsAngstrom`,
+`DimensionsAngstrom`). WarpTools writes `DimensionsAngstrom` Z as a **placeholder (1 A)** and leaves it there after
+`ts_reconstruct`; only some later steps (e.g. M) fill in the real thickness. JOLT versions without the fix then put
+the warp z center at ~0 instead of ~NZ/2, so every particle is offset by about half the tomogram thickness.
+
+- **Symptom:** `check_picks.py` says INCONCLUSIVE with most picks "too close to the edge to measure"; Z of the picks
+  spans about -NZ/2..+NZ/2; recall against known particles is ~0.
+- **Check:** `jolt_status.py` flags it ("warp z center ..., expected ~NZ/2"); `run_status.json`
+  `output_frame.center_out_xyz[2]` should be ~NZ/2.
+- **Fix:** use a JOLT version that treats a sub-2-voxel XML thickness as a placeholder (it then uses
+  `--tomo_dims_xyz` Z and says so in `output_frame.source`), or shift the output z by
+  `NZ/2 - center_out_xyz[2]` (a constant; x, y and the z flip are unaffected), then re-run `check_picks.py`.
+  End-to-end test (EMPIAR-10499, 6 series): before the shift recall within 50 A was 1/2,813; after +170 voxels,
+  1,975/2,813 (70.2%; shifted control 47) with FRAME OK.

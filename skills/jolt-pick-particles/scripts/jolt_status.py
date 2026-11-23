@@ -133,6 +133,16 @@ def main():
             why.append("no refined .xf (keeps the input alignment)")
         if r["max_shift_px"] is not None and r["max_shift_px"] > 6:
             why.append("a tilt moved %.1f px" % r["max_shift_px"])
+        # warp frame: the z center must be ~NZ/2. A Warp XML whose DimensionsAngstrom thickness is still WarpTools'
+        # placeholder (1 A) makes JOLT versions without the fix put it at ~0 -> every particle off by NZ/2.
+        of = st.get("output_frame") if isinstance(st.get("output_frame"), dict) else {}
+        cin, cout = of.get("center_in_xyz"), of.get("center_out_xyz")
+        if of.get("name") == "warp" and cin and cout:
+            nz = 2.0 * float(cin[2]) + 1.0                      # center_in z = (NZ - 1) / 2
+            if abs(float(cout[2]) - nz / 2.0) > 2.0:
+                why.append("warp z center %.2f, expected ~%.1f (= NZ/2): Warp XML thickness is probably a "
+                           "placeholder; shift z by %+.2f or rerun with a fixed JOLT (see references/frames-and-alignment.md)"
+                           % (float(cout[2]), nz / 2.0, nz / 2.0 - float(cout[2])))
         r["attention"] = "; ".join(why)
         if why:
             attention.append((ts, r["attention"]))
