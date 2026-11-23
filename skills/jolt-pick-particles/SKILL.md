@@ -1,0 +1,191 @@
+---
+name: jolt-pick-particles
+description: Pick 3D particles in cryo-ET tilt series with JOLT (2D Topaz picks on the raw tilt images -> joint 3D particle positions + refined per-tilt alignment) on a WarpTools project, using the pretrained Topaz-Tilt generalist weights - install check (or a public install script that builds the env and downloads the weights), jolt import / detect_2d / joint_optimize / filter as Slurm or local jobs with dependencies, a per-series status table, a particle sanity check on the tomograms (local density contrast vs random and Z-/Y-mirrored positions, which catches a mirrored coordinate frame), recall/precision against a reference coordinate set with raw counts and a shifted control, a contrast-based filter, and the hand-off of a particle STAR (Warp frame) to relion-refine and, optionally, of JOLT's refined alignment to warptools-preprocess. Use this whenever the user wants to pick particles, find particles in their tomograms, says they have no coordinates, mentions JOLT or Topaz-Tilt, asks whether their picks look right or mirrored, how many particles to keep, or whether to use JOLT's refined alignment - even if they only say "I don't have coordinates" or "pick ribosomes".
+---
+
+# JOLT: raw-tilt 2D picks -> 3D particles + refined alignment -> checked particle STAR
+
+<!-- TODO(jolt-preprint) -->
+JOLT (https://github.com/jtcarrion/jolt, docs https://jtcarrion.github.io/jolt/, GPL-3.0, pre-release 0.0.x) picks
+particles in 2D on every RAW (unaligned) tilt image with Topaz, finds the 3D positions consistent across tilts
+(MLESAC), and refines the particle positions together with the per-tilt shifts (bundle adjustment). It reads a
+WarpTools project and writes per-series 3D particle STARs in the frame of Warp's tomograms plus a refined IMOD
+alignment. This skill installs or checks JOLT, runs the four steps as jobs with the pretrained **Topaz-Tilt
+generalist** weights (Zenodo 10.5281/zenodo.24144234; fine-tuning is out of scope in this version), shows the user
+what each selection keeps, sanity-checks the picks on the tomograms, and hands a particle set to relion-refine. The
+user decides thresholds and whether to adopt JOLT's alignment; the scripts only measure and report. Never modify the
+JOLT code base; read its source (`$JOLT_REPO`) to answer questions about it.
+
+## Setup check (do this first)
+
+> **No shell or restricted permissions?** Read `~/.config/cryoet-skills/config.sh` (or `$CRYOET_SKILLS_CONFIG`)
+> directly and apply the same checks to its keys (`JOLT_ENABLED` not `yes` or `JOLT_ENV` empty = not installed:
+> stop as described below). Say the live check was not run, then keep going: give the exact commands with named
+> placeholders for values you could not read. Never stop at a prose promise ("I'll check ...").
+
+```bash
+S="${CLAUDE_SKILL_DIR}"
+source "$S/scripts/_lib/cryoet_config.sh" || echo "no config: run the cryoet-workflow skill's setup first, then stop"
+cryoet_require CRYOET_PYTHON
+cryoet_have jolt || echo "JOLT NOT ENABLED/INSTALLED"
+( cryoet_activate jolt && jolt --version && echo "topaz: ${JOLT_TOPAZ_BIN:-$(command -v topaz)}" )
+[ -n "${JOLT_WEIGHTS:-}" ] && [ -f "$JOLT_WEIGHTS" ] || echo "Topaz-Tilt weights missing (JOLT_WEIGHTS)"
+[ -n "${JOLT_REPO:-}" ] && git -C "$JOLT_REPO" log -1 --oneline           # installed commit
+cryoet_have warp || echo "WarpTools not configured (needed upstream and for export)"
+[ -n "${SITE_NOTES_FILE:-}" ] && cat "$SITE_NOTES_FILE"                     # site rules - obey them
+```
+- **No config**: hand off to `cryoet-workflow` setup; do not guess partitions or env paths.
+- **JOLT not enabled / not installed** (`cryoet_have jolt` fails or activation finds no `jolt`): say so and **stop
+  the picking**. Offer the public installer, show its plan, and run it only if the user agrees - as a CPU job, never
+  on a login node (the conda solve is heavy and needs internet):
+  ```bash
+  "$S/scripts/install_jolt.sh" --prefix <DIR> [--ref main] [--cuda <driver CUDA, e.g. 12.4>] --dry-run
+  cryoet_submit cpu 0 03:00:00 "$S/scripts/install_jolt.sh" --prefix <DIR> --cuda <ver>
+  ```
+  It clones github.com/jtcarrion/jolt at `--ref` (records the commit), builds the env from the repo's
+  `environment.yml` (mamba or conda), installs JOLT non-editable, builds Topaz 0.3.18 in its own CUDA env, downloads
+  `topaz_tilt_generalist_v2_ep20.sav` (md5-checked), writes `VERSION` and `activate.sh`, and prints the config lines
+  (`JOLT_ENABLED="yes"`, `JOLT_ENV=<DIR>/activate.sh`, `JOLT_WEIGHTS`, `JOLT_REPO`) for the user to add. Otherwise:
+  ask the user for a coordinate STAR from another picker (template matching, crYOLO, a published set) with its pixel
+  size and tomogram frame - `check_picks.py` still works on it.
+- **Weights missing**: `install_jolt.sh --prefix <same DIR>` resumes and only downloads them; or download from
+  https://zenodo.org/records/24144234 and set `JOLT_WEIGHTS`. Do not fall back silently to Topaz's zero-shot
+  `resnet16` (much lower recall in tilt images); use it only if the user asks.
+- Flags were checked against JOLT `main` (a613f61) and v0.0.1_beta (4ee871c): identical for these four commands
+  (`references/flags.md`). On another version, check `jolt <cmd> -h` before submitting.
+- Helpers: `jolt_status.py` is stdlib (any python3); `check_picks.py` needs numpy + mrcfile (`"$CRYOET_PYTHON"`, or
+  the JOLT env's python, which has both).
+
+## Inputs / Outputs (handoff)
+
+| artifact | path pattern | produced / consumed | by |
+|---|---|---|---|
+| Warp project (tilt-series XMLs, settings) | `<warp>/warp_tiltseries/*.xml` | consumed | warptools-preprocess (`stages.warptools-preprocess.warp_project`) |
+| alignment arm: raw tilt stacks + IMOD alignment | `<warp>/<processing>/tiltstack/<TS>/<TS>.{st,xf,tlt}` (stack at 10 A/px for the generalist weights) | consumed | warptools-preprocess (`arms`, `default_arm`) |
+| tomograms of the same arm, tilt-stack pixel size | `<warp>/<processing>/reconstruction/<TS>_<A>Apx.mrc` | consumed (dims, sanity check) | warptools-preprocess (`tomograms`) |
+| Topaz-Tilt weights | `$JOLT_WEIGHTS` | consumed | `install_jolt.sh` / Zenodo |
+| JOLT project | `<JPROJ>/jolt.yaml`, `detect_2d/<TS>/<TS>_picks.{star,mod}` | produced | this skill (import, detect) |
+| 3D particles per series (Warp frame, tilt-stack px) | `<JPROJ>/joint_optimize/<TS>/<TS>_particles.{star,mod}`, `run_status.json`, `summary.json` | produced | this skill (optimize) |
+| selected particle set | `<JPROJ>/particles_<tag>.star` (+ `.json` counts) or `check_picks.py --write` output | produced -> consumed | this skill -> relion-refine (`ts_export_particles --coords_angpix <tilt-stack A/px>`), tomodrgn-run, m-refine |
+| refined alignment (optional) | `<JPROJ>/joint_optimize/<TS>/<TS>.{xf,tlt}` | produced -> consumed | this skill -> warptools-preprocess `--method import --alignment-angpix <tilt-stack A/px>` (new arm) |
+| QC numbers | `check_picks.py --json`, `jolt_status.py --json` | produced | this skill |
+
+Project record (`<PROJECT>/cryoet_project.json`, if the project has one): read the Warp project, arms and tomograms
+with `"$CRYOET_PYTHON" "$S/scripts/_lib/project_state.py" get <PROJECT> stages.warptools-preprocess`.
+`submit_jolt.sh --project <PROJECT>` records `stages.jolt-pick-particles.{status,jolt_project,log_dir,jobs.<step>}`
+and each job records `steps.<step> = done|failed`. After the user chooses a set, record it:
+```bash
+P="$S/scripts/_lib/project_state.py"
+"$CRYOET_PYTHON" "$P" add <PROJECT> particle_sets '{"name":"jolt_<tag>","star":"<abs star>","coords_angpix":10,"frame":"warp","n_particles":<n>,"source":"jolt-pick-particles","parent":"<arm>","weights":"topaz_tilt_generalist_v2_ep20","jolt_commit":"<commit>"}'
+"$CRYOET_PYTHON" "$P" set <PROJECT> stages.jolt-pick-particles.refined_alignment '{"dir":"<JPROJ>/joint_optimize","alignment_angpix":10,"source_arm":"<arm>"}'
+"$CRYOET_PYTHON" "$P" add <PROJECT> decisions '{"what":"JOLT alignment","choice":"keep|adopt:<arm>","evidence":"..."}'
+```
+Tell the user: weights + JOLT commit, tilt-stack pixel size, job ids and logs, particles per series and in total,
+what each cut keeps (raw counts), the frame-test verdict, and the next stage.
+
+## Always ask (never default silently)
+
+1. **Which alignment arm and series.** JOLT refines shifts, not tilt angles or axis: start from the best existing
+   alignment. Run 2-3 series first (`TS=a,b,c`) before the whole dataset.
+2. **Particle size** -> `RADIUS` (tilt-stack px, about the particle radius; the generalist weights were benchmarked
+   at 8 px = 80 A for ribosome-sized particles) and `--diameter-A` for `check_picks.py`.
+3. **Compute**: GPUs and walltime for detect and optimize (minutes per series per GPU; scale with series count),
+   and that the jobs may be submitted.
+4. **Selection** (after the run): which cut to apply - show the counts first (gates below).
+5. **Alignment**: keep the original or adopt JOLT's refined alignment as a new arm (gate below).
+
+## Procedure
+
+1. **Inputs.** From the record or the user: the Warp processing dir of the arm (holds `tiltstack/<TS>/` with `.st`,
+   `.xf`, `.tlt`; if the `.xf` live elsewhere, e.g. after an import, pass `TILTSTACK_PATH=` to a dir of
+   `<TS>/<TS>.{st,xf,tlt}`), the tilt-stack pixel size (`header <TS>.st` or the alignment step's `--angpix`), and
+   the tomogram size at that pixel size (`TOMO_REF=<a tomogram of this arm at that pixel size>` reads it from the
+   header; or `TOMO_DIMS=X,Y,Z`). For the generalist weights the stack must be at **10 A/px**: if it is not, ask
+   warptools-preprocess to write the alignment stacks at `--angpix 10` (the job refuses otherwise unless
+   `ALLOW_ANGPIX=1`, which gives out-of-domain picks).
+2. **Plan and submit** (show `--dry-run` output first; submit only after the user agrees):
+   ```bash
+   "$S/scripts/submit_jolt.sh" all --gpus 1 --project <PROJECT> --dry-run \
+       JPROJ=<dir>/jolt_<arm> WARP_DIR=<warp processing dir> TOMO_REF=<tomogram.mrc> \
+       RADIUS=8 TOP_K=1200 SEED=0 TS=<a,b,c> MIN_FOM=0.4
+   ```
+   `all` = import (CPU) -> detect_2d (GPU) -> joint_optimize (GPU) -> filter (CPU), chained with `afterok`; each
+   step alone with `import|detect|optimize|filter` (`--after <jobid>` to chain by hand). `--gpus N` uses N GPUs per
+   GPU step; joint_optimize runs `N_JOBS` series at once (default one per GPU; `JOBS_PER_GPU=4..9` is usually fine
+   on large GPUs - watch memory) and the job gets `N_JOBS + 2` CPUs. With `SCHEDULER=none`, `all` runs one local
+   background job that does the steps in order and stops at the first failure. Logs: `<JPROJ>/logs/`. Every step
+   exits with jolt's own code. Record the job ids, then return: do not poll the queue; check later with
+   `squeue -j <ids>` or the log tail when the user asks.
+3. **Status** (after optimize): `python3 "$S/scripts/jolt_status.py" <JPROJ> --fom 0.4,0.5` - per series: 2D picks,
+   MLESAC candidates after the likelihood gate, 3D points, particles, bundle-adjustment status, pick sigma, refined
+   `.xf` written, output frame, largest tilt shift change, and particles kept at each FOM cut. It lists series that
+   need attention (exit 1): errors, BA diverged / shift_runaway, 0 particles, no refined `.xf`.
+4. **Sanity check on the tomograms (gate, always before export):**
+   ```bash
+   "$CRYOET_PYTHON" "$S/scripts/check_picks.py" --star <JPROJ>/joint_optimize/*/*_particles.star \
+       --coords-angpix <tilt-stack A/px> --tomo-dir <arm>/reconstruction --tomo-pattern '{ts}_*.mrc' \
+       --diameter-A <D> --max-tomos 5 [--ref <reference.star> --ref-angpix <A>] --json <JPROJ>/check_picks.json
+   ```
+   Use tomograms of the SAME arm (and alignment) as the picks. Verdicts: `FRAME OK` (picks clearly darker than random
+   and than every mirrored copy), `MIRRORED` (a mirrored copy wins: wrong frame - see General rules), `INCONCLUSIVE`
+   (nothing beats random: wrong tomogram/pixel size/diameter, bright-protein tomograms -> `--protein-bright`, or bad
+   picks). With a reference set (published coordinates, a few hand-picked series): recall and precision within 50
+   and 100 A with RAW counts and a shifted control. Do not export on MIRRORED or INCONCLUSIVE.
+5. **Selection (gate).** Show the user, side by side: total particles; kept at FOM 0.4 / 0.5 (`jolt_status.py
+   --fom`); kept by a contrast cut (`check_picks.py ... --write <JPROJ>/particles_cz-2.star --max-cz -2
+   --drop-gold`, all series - prints kept / total, edge and gold counts); with a reference, recall/precision for
+   each candidate (re-run step 4 with `--star <candidate>`). FOM cuts via `submit_jolt.sh filter JPROJ=..
+   MIN_FOM=<x> [DEDUP=<px>] [BORDER=<px>]` (CPU, seconds; per-gate counts in the `.json`). Let the user choose;
+   record the chosen set (`particle_sets`).
+6. **Hand-off to relion-refine.** `ts_export_particles --input_star <set> --coords_angpix <tilt-stack A/px>` from the
+   processing folder whose alignment the particles belong to (see the alignment gate), then refinement. The map is
+   the real test of a pick set: compare with a random-pose control and an external reference (relion-refine).
+7. **Alignment (gate, optional).** Default: keep the original alignment (export from the original arm; exact if
+   `max_shift_px` is ~0 or `FREEZE=1` was used). To test JOLT's refined alignment: warptools-preprocess
+   `--method import --alignments <JPROJ>/joint_optimize --alignment-angpix <tilt-stack A/px> --variant <new arm>`,
+   then `ts_ctf` (mandatory) and `ts_reconstruct`; export the same particles from both arms and compare refined maps
+   on one mask (plus tomogram sharpness / CTF fit). Adopt only on evidence; record the decision. Details:
+   `references/frames-and-alignment.md`.
+
+## Decision gates (summary)
+
+| gate | show the user | rule |
+|---|---|---|
+| weights | weights file + md5, tilt-stack pixel size | v1 uses the pretrained generalist weights only (no fine-tuning); 10 A/px raw tilts |
+| detection | `RADIUS`, `TOP_K`/`THRESHOLD`, 2D picks per series | keep 2D generous (top 1200/tilt); do not tighten to "clean" 2D picks |
+| frame | `check_picks.py` verdict + per-series medians | export only on FRAME OK |
+| selection | counts kept by each FOM / contrast cut (+ recall/precision with raw counts if a reference exists) | user chooses; never auto-select |
+| alignment | per-series shift changes; refined-map comparison of both arms | keep unless the comparison favours JOLT's |
+
+## General rules (symptom -> check)
+
+- **Frame.** Released JOLT writes the Warp frame by default (`--output_frame warp`): no mirror on Warp tomograms.
+  `--output_frame teamtomo` (TeamTomo / rotated IMOD / CZI portal frame) is Z-mirrored on Warp tomograms. Outputs
+  of the research-era pipeline (`BA_residual_filtered_3d.star`) need `z -> NZ - z` on Warp tomograms. Applying a
+  mirror twice (or forgetting one) gives no error, only junk maps. Check: `check_picks.py` frame test (`MIRRORED:
+  mirror_z ...`); `run_status.json` `output_frame.name`.
+- **Pixel sizes.** Coordinates are 0-based tilt-stack voxels; `--coords_angpix` = tilt-stack pixel size, not the
+  tomogram's if those differ. Wrong value -> particles scaled about the origin (frame test inconclusive).
+- **Same alignment for particles and tomograms.** A refined alignment can move the whole tomogram by voxels; export
+  from the folder whose alignment the particles belong to.
+- **Zero particles** in a series with plenty of 2D picks: MLESAC likelihood gate passed 0 candidates
+  (`--mlesac_search_radius` below ~6 px, with its fixed 4 px inlier sigma) - keep the default 12. A whole run near
+  zero: wrong `--tomo_dims_xyz`, wrong pixel size, or picks on the aligned stack registered as raw.
+- **Bundle adjustment** is fixed in released JOLT; leave it on. `ba.status` diverged / shift_runaway -> inspect the
+  named tilts; `--iter 3` helps on badly aligned series, `FREEZE=1` keeps the input alignment.
+- **FOM vs contrast.** On crowded in-cell data a FOM cut may not track particle quality; local density contrast
+  usually does. Compare what each cut keeps before choosing (`references/lessons.md`).
+- **Report raw counts** with every recall/precision (matched / labelled, number of picks, shifted control, beyond
+  chance). Recall against a published subset is a lower bound on precision; the refined map decides.
+- **Topaz domain.** Raw, unaligned tilts at the weights' pixel size, GMM-normalised by JOLT; no denoising; seeded.
+  A CPU-only Topaz env is ~10x slower (detect log says "Falling back to CPU").
+- **Disk**: detect keeps no preprocessed tilts unless `KEEP_TILTS=1`; scratch goes to `SCRATCH_ROOT` and is removed.
+- **Rows of the refined `.xf` follow the stack order** in released JOLT; check first/last `.tlt` lines against the
+  stack before `ts_import_alignments` (research-era outputs were in ascending tilt order).
+- **`.mod` files**: JOLT's carry the volume size; restamp models you build yourself (`imodtrans -n nx,ny,nz`).
+
+## References
+- `references/lessons.md` - the hard-won rules in detail (2D detection, 3D, selection, hand-off).
+- `references/frames-and-alignment.md` - coordinate frames, the mirror check, adopting the refined alignment.
+- `references/flags.md` - verified CLI flags (main vs beta) and output files.
+- `references/worked-example-empiar10499.md` - a public worked example (bacterial ribosomes, the Zenodo benchmark).

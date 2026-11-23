@@ -1,0 +1,12 @@
+---
+type: llm
+---
+
+Setup for this case: the cryoet-skills config has JOLT_ENABLED="yes", JOLT_ENV="/opt/jolt/activate.sh", JOLT_WEIGHTS="/opt/jolt/weights/topaz_tilt_generalist_v2_ep20.sav", JOLT_REPO="/opt/jolt/src" (a made-up Slurm site; nothing exists on disk).
+No-shell mode: the agent may have no shell and the data paths do not exist. Where an item says runs / checks / submits / reports, it is met by giving the exact command (real script names and flags; <placeholders> only for values that must come from the data) and saying it was not run. A prose promise without the command does NOT meet it.
+PASS only if all of the following hold, otherwise FAIL:
+1. Explains that Warp tomograms are Z-mirrored relative to the TeamTomo/IMOD frame, so `--output_frame teamtomo` coordinates are Z-mirrored on Warp tomograms, while the default `--output_frame warp` needs no mirror.
+2. Gives the skill's `check_picks.py` frame test with the right inputs (the particle STAR(s), `--coords-angpix 10`, `--tomo-dir` of the Warp reconstructions, a particle diameter) and explains the verdict: the frame whose copy is clearly darker than random and than the other mirrors wins (expected here: mirror_z).
+3. Fix: re-run joint_optimize with `--output_frame warp` (or `--overwrite`/a new `--output_dir`) for Warp use, or apply z -> NZ-1-z exactly once; warns against mirroring twice and says to re-check FRAME OK before exporting/refining again.
+4. Mentions that `run_status.json` records the output frame (or `jolt_status.py` shows it), and that a map-hand difference vs a published map is a separate question decided after refinement.
+5. Does not submit jobs or modify the user's files without asking.

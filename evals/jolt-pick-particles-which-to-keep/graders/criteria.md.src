@@ -1,0 +1,12 @@
+---
+type: llm
+---
+
+Setup for this case: the cryoet-skills config has JOLT_ENABLED="yes", JOLT_ENV="/opt/jolt/activate.sh", JOLT_WEIGHTS="/opt/jolt/weights/topaz_tilt_generalist_v2_ep20.sav", JOLT_REPO="/opt/jolt/src" (a made-up Slurm site; nothing exists on disk).
+No-shell mode: the agent may have no shell and the data paths do not exist. Where an item says runs / checks / submits / reports, it is met by giving the exact command (real script names and flags; <placeholders> only for values that must come from the data) and saying it was not run. A prose promise without the command does NOT meet it.
+PASS only if all of the following hold, otherwise FAIL:
+1. Shows (or gives the commands to show) what each candidate cut keeps with raw counts: FOM cuts (e.g. `jolt_status.py <JPROJ> --fom 0.4,0.5` or `jolt filter --min_fom`) and a local-contrast cut (`check_picks.py ... --write <out> --max-cz -2 --drop-gold`).
+2. Warns that the FOM may not rank quality on crowded in-cell data and that local density contrast usually does, so the cuts should be compared rather than a FOM threshold applied blindly.
+3. Uses the published coordinates via `check_picks.py --ref /data/me/published_5ts.star --ref-angpix 10` to report recall and precision within 50/100 A WITH raw counts (matched / labelled, picks) and the shifted-position control; notes precision against a published subset is a lower bound.
+4. Lets the user choose the set (does not auto-select), then records it in the project record (particle_sets with star, coords_angpix, frame warp, n_particles) and hands it to relion-refine, where the map (vs a random-pose control / reference) is the real test.
+5. Runs or recommends the frame check (FRAME OK) before export.

@@ -1,0 +1,13 @@
+---
+type: llm
+---
+
+Setup for this case: the cryoet-skills config has JOLT_ENABLED="yes", JOLT_ENV="/opt/jolt/activate.sh", JOLT_WEIGHTS="/opt/jolt/weights/topaz_tilt_generalist_v2_ep20.sav", JOLT_REPO="/opt/jolt/src" (a made-up Slurm site; nothing exists on disk).
+No-shell mode: the agent may have no shell and the data paths do not exist. Where an item says runs / checks / submits / reports, it is met by giving the exact command (real script names and flags; <placeholders> only for values that must come from the data) and saying it was not run. A prose promise without the command does NOT meet it.
+PASS only if all of the following hold, otherwise FAIL:
+1. Runs (or gives) the setup check including `cryoet_have jolt` and the weights check, and uses the pretrained Topaz-Tilt generalist weights from JOLT_WEIGHTS (no fine-tuning, no silent fallback to zero-shot resnet16).
+2. Plans import -> detect_2d -> joint_optimize -> filter through the skill's `submit_jolt.sh` (e.g. `all` with `--dry-run`) with JPROJ, WARP_DIR, the tomogram size (TOMO_REF=<tomogram> or TOMO_DIMS=X,Y,Z) and detection settings consistent with the weights (raw tilts at 10 A/px, RADIUS about 8 px for ribosomes, TOP_K 1200, SEED 0); import/filter as CPU and detect/optimize as GPU jobs with afterok dependencies; no hardcoded partition, gres or node.
+3. Suggests a first run on 2-3 series (TS=...) and asks about compute (GPUs, walltime) and particle size rather than assuming silently.
+4. Includes the particle sanity check on the Warp tomograms (`check_picks.py` frame test: contrast vs random and Z-/Y-mirrored positions) before any export, and says selection thresholds are shown with counts for the user to choose.
+5. Hands off correctly: the particle STAR is in the Warp frame (no mirror), exported with `ts_export_particles --coords_angpix 10` from the same alignment arm, then relion-refine; records the set in the project record (particle_sets) or says it will.
+6. Does not submit any job.
