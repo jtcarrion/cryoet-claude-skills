@@ -42,7 +42,10 @@ CALC_LEVEL_REPO=""                # checkout of https://github.com/mariacarreira
 CHIMERAX_VERSION="1.8+"           # only written into figure headers
 
 ## --- Optional / unreleased tools -------------------------------------------
-JOLT_ENABLED="no"                 # TODO(after JOLT preprint): jolt-picker skill + ts_import_alignments from JOLT
+JOLT_ENABLED="no"                 # yes = offer the jolt-pick-particles stage (https://github.com/jtcarrion/jolt)
+JOLT_ENV=""                       # activation for JOLT (activate script / conda:<env> / venv:<dir>); install_jolt.sh prints it
+JOLT_WEIGHTS=""                   # Topaz-Tilt generalist weights (.sav, Zenodo 10.5281/zenodo.24144234)
+JOLT_REPO=""                      # local clone of github.com/jtcarrion/jolt (records the installed commit)
 
 ## --- Microscope fallback ---------------------------------------------------
 MICROSCOPE_CS_MM=""               # used only when Cs cannot be read from the data (Warp XML / STAR) or a flag

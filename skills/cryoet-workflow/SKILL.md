@@ -1,6 +1,6 @@
 ---
 name: cryoet-workflow
-description: Director for cryo-ET subtomogram averaging with the cryoet-skills plugin - first-time setup of the per-user/site config (detects Slurm partitions, GPU syntax, installed WarpTools/RELION/M/tomoDRGN/TeamTomo/ChimeraX, a usable Python), a status check of which stages can run on this machine, planning a pipeline from raw tilt series or an existing project to a final map and figures, and running it stage by stage by handing each stage to a subagent that loads the matching skill (warptools-preprocess, teamtomo-preprocess, relion-refine, m-refine, tomodrgn-run, chimerax-figures), keeping a project handoff record so stages know what upstream produced. Use this whenever the user wants to set up or configure the cryo-ET skills, asks what the skills can do here, wants to process a dataset end to end ("take this EMPIAR entry to a map"), asks what to run next, resumes a project, or wants several stages coordinated - even if they only say "set me up", "run the whole pipeline" or "where are we on this project".
+description: Director for cryo-ET subtomogram averaging with the cryoet-skills plugin - first-time setup of the per-user/site config (detects Slurm partitions, GPU syntax, installed WarpTools/RELION/M/tomoDRGN/TeamTomo/ChimeraX, a usable Python), a status check of which stages can run on this machine, planning a pipeline from raw tilt series or an existing project to a final map and figures, and running it stage by stage by handing each stage to a subagent that loads the matching skill (warptools-preprocess, teamtomo-preprocess, jolt-pick-particles, relion-refine, m-refine, tomodrgn-run, chimerax-figures), keeping a project handoff record so stages know what upstream produced. Use this whenever the user wants to set up or configure the cryo-ET skills, asks what the skills can do here, wants to process a dataset end to end ("take this EMPIAR entry to a map"), asks what to run next, resumes a project, or wants several stages coordinated - even if they only say "set me up", "run the whole pipeline" or "where are we on this project".
 ---
 
 # cryo-ET workflow director
@@ -57,13 +57,14 @@ resolution as recorded), and the next sensible stage.
 ## 3. Plan
 Agree the plan with the user before any compute. The stage graph and what each needs is in `references/pipeline.md`:
 
-    raw movies+mdocs ─▶ warptools-preprocess ─┬─▶ (particle picking: external) ─▶ relion-refine ─▶ m-refine ─▶ chimerax-figures
+    raw movies+mdocs ─▶ warptools-preprocess ─┬─▶ jolt-pick-particles or external picks ─▶ relion-refine ─▶ m-refine ─▶ chimerax-figures
                        teamtomo-preprocess ───┘                                    │      ▲
                                                                      tomodrgn-run ─┘      └─ relion-refine (subset)
 - Leave out stages whose software is `skip`. tomoDRGN, TeamTomo, M and ChimeraX are all optional; the minimum
   useful chain is warptools-preprocess -> relion-refine.
-- **Picking is not covered by these skills.** Ask the user for a coordinate STAR (from template matching, crYOLO,
-  topaz, a published set, ...) and its pixel size. <!-- TODO(jolt-preprint): add jolt-picker stage when JOLT is released. -->
+- **Picking:** if `check_config.sh` shows `jolt-pick-particles ok`, offer to pick with JOLT (Topaz-Tilt generalist
+  weights, then joint 3D picking and alignment refinement). Otherwise ask the user for a coordinate STAR (template
+  matching, crYOLO, topaz, a published set, ...) with its pixel size and tomogram frame.
 - Write the plan into the project record: `python3 $S/_lib/project_state.py init <PROJECT> --dataset <name> [--angpix ...]` then
   `set <PROJECT> plan '<json list of stages>'`.
 - State the compute for each stage (GPUs x hours, disk) and get a yes before submitting.

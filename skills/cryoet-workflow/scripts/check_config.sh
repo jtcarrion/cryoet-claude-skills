@@ -30,7 +30,7 @@ probe() { # stage label activation-check
       elif ! ( cryoet_activate relion >/dev/null 2>&1; command -v "${RELION_MPI_LAUNCHER:-mpirun}" >/dev/null ); then
         row "$label" FAIL "RELION activates but ${RELION_MPI_LAUNCHER:-mpirun} is not on PATH (add the MPI module to RELION_ENV_SCRIPT or a wrapper)"
       else row "$label" ok "activates, ${RELION_MPI_LAUNCHER:-mpirun} found"; fi ;;
-    warp|tomodrgn)
+    warp|tomodrgn|jolt)
       if ( cryoet_activate "$st" >/dev/null 2>&1 ); then row "$label" ok "activates"; else row "$label" FAIL "configured but cryoet_activate $st fails"; fi ;;
     m) ( cryoet_activate warp >/dev/null 2>&1 && command -v MCore >/dev/null ) && row "$label" ok "MCore found" || row "$label" FAIL "MCore not on PATH after warp activation" ;;
 
@@ -47,6 +47,7 @@ probe tomodrgn  tomodrgn-run
 row chimerax-figures ok "writes .cxc bundles to open in ChimeraX anywhere${CHIMERAX_BIN:+ (local binary: $CHIMERAX_BIN)}"
 probe calc_level "  calc_level (contours)"
 probe noise2map "  noise2map"
-probe jolt      "  jolt (TODO preprint)"
+probe jolt      jolt-pick-particles
+[ "${JOLT_ENABLED:-no}" = yes ] && [ -n "${JOLT_WEIGHTS:-}" ] && [ ! -s "$JOLT_WEIGHTS" ] && row "  jolt weights" FAIL "JOLT_WEIGHTS not found: $JOLT_WEIGHTS"
 if [ $q = 1 ]; then echo "${avail[*]}"; else
   echo "config: $CRYOET_SKILLS_CONFIG"; printf '%s\n' "${report[@]}"; fi

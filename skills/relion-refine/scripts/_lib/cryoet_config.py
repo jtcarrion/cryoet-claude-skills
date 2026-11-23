@@ -59,7 +59,7 @@ def have(stage, cfg):
         "imod": bool(cfg.get("IMOD_DIR")) or w("tiltalign"),
         "noise2map": bool(cfg.get("NOISE2MAP_BIN")),
         "calc_level": bool(cfg.get("CALC_LEVEL_REPO")) and os.path.isdir(cfg.get("CALC_LEVEL_REPO", "")),
-        "jolt": cfg.get("JOLT_ENABLED") == "yes",
+        "jolt": cfg.get("JOLT_ENABLED") == "yes" and (bool(cfg.get("JOLT_ENV")) or w("jolt")),
     }[stage]
 
 

@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | warptools-preprocess | movies or stacks, mdocs, gain ref, pixel size, dose | Warp project: motion/CTF, aligned tilt series, CTF, tomograms | GPU; hours per 50-100 series | core |
 | teamtomo-preprocess | a Warp project (XMLs) or raw tilt series | tomograms from Warp XMLs, or TeamTomo alignments written back as a Warp arm | multi-GPU, 1 job | yes (TEAMTOMO_REPO) |
-| picking | tomograms | coordinate STAR + its pixel size | - | **external** (user-supplied) |
+| jolt-pick-particles | Warp project (raw tilts + alignment), Topaz-Tilt weights | 3D particle STAR (Warp frame) + optional refined alignment arm | 1 GPU, minutes per series | yes (JOLT); otherwise picks are user-supplied |
 | relion-refine | Warp project, particle STAR, reference, mask | particle series, Refine3D dir, half maps, postprocess, FSC | multi-GPU, hours-days | core |
 | tomodrgn-run | export with `--dont_premultiply`, a consensus refinement | VAE, k-means classes, selection STARs | 1 GPU, hours | yes (TOMODRGN_ENV) |
 | m-refine | a RELION refinement + its Warp project | cloned M population, per-round half maps, refined geometry/CTF | multi-GPU, hours per round | yes (MCore) |
@@ -13,7 +13,8 @@
 Decision points the director must put to the user (not decide silently):
 1. **Alignment method** (fiducial / patch / AreTomo / TeamTomo) - gold beads present? compare arms on a few series first.
 2. **Defocus hand** - after alignment, before CTF (`ts_defocus_hand --check`).
-3. **Particle source** - which STAR, at what pixel size, how many per tomogram; sanity-check positions on a tomogram.
+3. **Particle source** - JOLT picks (thresholds shown with counts; keep or adopt JOLT's refined alignment) or a given STAR
+   (pixel size, frame); either way sanity-check positions on a tomogram (density at picks vs random/mirrored).
 4. **Reference** - external EMDB map (low-pass, correct box/pixel, `--firstiter_cc`) or de novo.
 5. **Map hand vs. reference/model** - after the first good refinement; record in `decisions`.
 6. **tomoDRGN classes to keep** - the user chooses from the class-review aid; never auto-select.

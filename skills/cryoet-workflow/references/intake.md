@@ -23,7 +23,7 @@ Source: `python3 $S/detect_env.py --json`. Write with `python3 $S/setup_config.p
 | B2 | How is WarpTools 2.0 (incl. MTools/MCore) put on PATH here? (env script, `module:`, `conda:`) | confirm / ask | `WARP_ENV_SCRIPT` |
 | B3 | IMOD (for etomo aligners)? AreTomo3? | auto if on PATH, else ask | `IMOD_DIR`, `ARETOMO3_BIN` |
 | B4 | RELION 5: how is it loaded, does that also provide MPI (`mpirun`) or is a separate `module load` needed, and is MPI launched with `mpirun` or `srun` inside jobs? If a module is needed, write a small wrapper env script that sources both and point the key at it. | confirm / ask; `check_config.sh` verifies `mpirun` after activation | `RELION_ENV_SCRIPT`, `RELION_MPI_LAUNCHER` |
-| B5 | Optional tools you have: tomoDRGN, TeamTomo workflows, ChimeraX (any machine), calc_level_ChimeraX (recommended: offer to download it, with permission, if missing), Noise2Map | auto (conda env names) + ask; "not installed" is a fine answer | `TOMODRGN_ENV`, `TEAMTOMO_*`, `CHIMERAX_BIN`, `CALC_LEVEL_REPO`, `NOISE2MAP_BIN` |
+| B5 | Optional tools you have: JOLT (+ Topaz-Tilt weights), tomoDRGN, TeamTomo workflows, ChimeraX (any machine), calc_level_ChimeraX (recommended: offer to download it, with permission, if missing), Noise2Map | auto (conda env names) + ask; "not installed" is a fine answer | `JOLT_*`, `TOMODRGN_ENV`, `TEAMTOMO_*`, `CHIMERAX_BIN`, `CALC_LEVEL_REPO`, `NOISE2MAP_BIN` |
 
 After writing: `bash $S/check_config.sh` and show the table. A FAIL row goes back to its question.
 
@@ -45,7 +45,7 @@ Source for D: `"$CRYOET_PYTHON" $S/_lib/inspect_mdoc.py --mdocs <dir> --frames <
 | D7 | Tilt scheme / range / defocus range | auto | warptools (CTF search range) |
 | D8 | Gold fiducials in the sample? Bead size (nm)? | ask | warptools (aligner choice) |
 | E1 | Target: what particle, approx. mass (kDa) or size (A), symmetry? | ask | relion (box, mask), figures (contour) |
-| E2 | Particle coordinates: do you have a STAR (from which picker, at what pixel size, in which tomogram frame)? | ask - **picking is not part of these skills** | relion |
+| E2 | Particle coordinates: do you have a STAR (from which picker, at what pixel size, in which tomogram frame)? If not and JOLT is installed, pick with jolt-pick-particles. | ask | relion, jolt |
 | E3 | Reference: EMDB id / local map, or de novo? Is it known to be the correct hand? | ask | relion, figures |
 | E4 | How far to go: consensus map only / + tomoDRGN cleaning / + M refinement / + figures | ask (offer only stages `check_config` marks ok) | plan |
 | E5 | Validate on a small subset first? Which 2-3 series? (pick well-populated, well-aligned ones) | ask (recommend yes) | plan |
