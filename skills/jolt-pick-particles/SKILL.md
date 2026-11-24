@@ -107,9 +107,10 @@ what each cut keeps (raw counts), the frame-test verdict, and the next stage.
    ```bash
    "$S/scripts/submit_jolt.sh" all --gpus 1 --project <PROJECT> --dry-run \
        JPROJ=<dir>/jolt_<arm> WARP_DIR=<warp processing dir> TOMO_REF=<tomogram.mrc> \
-       RADIUS=8 TOP_K=1200 SEED=0 TS=<a,b,c> MIN_FOM=0.4
+       WARP_SETTINGS=<warp>/warp_tiltseries.settings RADIUS=8 TOP_K=1200 SEED=0 TS=<a,b,c> MIN_FOM=0.4
    ```
-   `all` = import (CPU) -> detect_2d (GPU) -> joint_optimize (GPU) -> filter (CPU), chained with `afterok`; each
+   `WARP_SETTINGS` (JOLT >= bc79f4d) sets the warp-frame tomogram size from WarpTools' own settings; older JOLT reads
+   the XML thickness (see the z-center rule). `all` = import (CPU) -> detect_2d (GPU) -> joint_optimize (GPU) -> filter (CPU), chained with `afterok`; each
    step alone with `import|detect|optimize|filter` (`--after <jobid>` to chain by hand). `--gpus N` uses N GPUs per
    GPU step; joint_optimize runs `N_JOBS` series at once (default one per GPU; `JOBS_PER_GPU=4..9` is usually fine
    on large GPUs - watch memory) and the job gets `N_JOBS + 2` CPUs. With `SCHEDULER=none`, `all` runs one local
