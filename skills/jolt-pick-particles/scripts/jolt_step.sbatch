@@ -87,6 +87,7 @@ EOF
   [ -n "${XML_PATH:-}" ] && a+=(--xml_path "$XML_PATH")
   [ -n "${TILTSTACK_PATH:-}" ] && a+=(--tiltstack_path "$TILTSTACK_PATH")
   [ -n "${FIDUCIALS:-}" ] && a+=(--fiducials "$FIDUCIALS")
+  [ -n "${WARP_SETTINGS:-}" ] && a+=(--warp_settings "$WARP_SETTINGS")   # JOLT >= bc79f4d (PR #13)
   [ -n "${PICKS_2D:-}" ] && a+=(--picks_2d "$PICKS_2D" --picks_frame "${PICKS_FRAME:-raw}")
   echo "+ jolt import ${a[*]} ${TSF[*]} ${OW[*]} ${XF[*]}"
   jolt import "${a[@]}" "${TSF[@]}" "${OW[@]}" "${XF[@]}"; local rc=$?
@@ -125,6 +126,7 @@ do_optimize() {
   [ "$g" = 0 ] && { echo "WARNING: no GPU visible: joint_optimize runs on the CPU (several times slower)"; a+=(--gpus cpu); }
   [ "${FREEZE:-0}" = 1 ] && a+=(--freeze_alignments)
   [ -n "${OUTPUT_DIR:-}" ] && a+=(--output_dir "$OUTPUT_DIR")
+  [ -n "${WARP_SETTINGS:-}" ] && a+=(--warp_settings "$WARP_SETTINGS")   # JOLT >= bc79f4d (PR #13)
   echo "+ jolt joint_optimize $JPROJ ${a[*]} ${TSF[*]} ${OW[*]} ${XF[*]}   ($g GPU(s))"
   jolt joint_optimize "$JPROJ" "${a[@]}" "${TSF[@]}" "${OW[@]}" "${XF[@]}"; local rc=$?
   "$PY" "$HERE/jolt_status.py" "${OUTPUT_DIR:-$JPROJ/joint_optimize}" --brief || true

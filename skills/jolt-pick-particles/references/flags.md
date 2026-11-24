@@ -22,3 +22,6 @@ at the tilt-stack pixel size; `rlnMicrographName <TS>.tomostar`, `rlnAutopickFig
 
 Topaz itself runs from its own environment (Topaz 0.3.18, CUDA PyTorch from conda-forge); JOLT finds it through
 `--topaz_bin` or `JOLT_TOPAZ_BIN`. `install_jolt.sh` builds it and sets `JOLT_TOPAZ_BIN` in its `activate.sh`.
+
+
+**JOLT >= bc79f4d (PR #13):** `jolt import` and `jolt joint_optimize` accept `--warp_settings <tilt-series .settings>` (the file passed to `ts_reconstruct` / `ts_export_particles`); its Tomo dimensions and pixel size set the warp-frame center. Default: auto-detected in `--warp_dir`. `finetune` has its own `--warp_settings` for `--labels_frame warp`. Pass it via `WARP_SETTINGS=`.

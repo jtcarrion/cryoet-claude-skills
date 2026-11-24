@@ -80,8 +80,9 @@ the warp z center at ~0 instead of ~NZ/2, so every particle is offset by about h
   spans about -NZ/2..+NZ/2; recall against known particles is ~0.
 - **Check:** `jolt_status.py` flags it ("warp z center ..., expected ~NZ/2"); `run_status.json`
   `output_frame.center_out_xyz[2]` should be ~NZ/2.
-- **Fix:** use a JOLT version that treats a sub-2-voxel XML thickness as a placeholder (it then uses
-  `--tomo_dims_xyz` Z and says so in `output_frame.source`), or shift the output z by
+- **Fix:** use JOLT >= `bc79f4d` (PR #13): `import` / `joint_optimize` take the tomogram size from the WarpTools
+  tilt-series `.settings` (`--warp_settings`, auto-detected in the Warp project folder and recorded in `jolt.yaml`;
+  the skill passes `WARP_SETTINGS=<warp>/warp_tiltseries.settings` when given). On older JOLT, shift the output z by
   `NZ/2 - center_out_xyz[2]` (a constant; x, y and the z flip are unaffected), then re-run `check_picks.py`.
   End-to-end test (EMPIAR-10499, 6 series): before the shift recall within 50 A was 1/2,813; after +170 voxels,
   1,975/2,813 (70.2%; shifted control 47) with FRAME OK.
