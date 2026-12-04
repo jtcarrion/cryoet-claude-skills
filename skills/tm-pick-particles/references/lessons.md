@@ -20,3 +20,15 @@
 9. **Test small first.** 1-3 series, all controls; scale up only when the control passes and the target beats the
    nulls. A full-dataset search with no specific signal costs GPU-hours and produces thousands of plausible peaks.
 10. **Raw counts with every fraction** (matched / labelled, peaks considered, chance).
+11. **Series names contain underscores** (dates, microscope, position). Match peaks, tomograms and references by the
+    full name; a first-underscore key pools series or matches nothing (N = 0, no error).
+12. **Budget the angular step.** Cost ~ voxels x orientations; each finer `--subdivisions` step is 8x, halving the
+    pixel size is 8x. For small targets at fine pixel size, 15 deg is often the only affordable step - estimate with
+    `tm_cost.py` and say what the coarser step costs in sensitivity.
+13. **Peaky templates.** Warp masks the template at 20 % of its maximum: a DNA-dominated or high-resolution map keeps
+    only hot spots (here 8 % of the envelope for a 2 A nucleosome map). Low-pass it towards the tomogram resolution.
+14. **Compartments are the best false-positive control** when the reference is incomplete: peaks in the wrong
+    compartment are certainly false. Masks from other software are often on another grid or Z-mirrored; check by
+    the fraction of known particles inside.
+15. **Memory and folders at fine pixel size.** A 5 A/px lamella tomogram is ~8 GB float32; request ~12-16x that.
+    Keep one TM folder per tomogram pixel size when jobs run at the same time.

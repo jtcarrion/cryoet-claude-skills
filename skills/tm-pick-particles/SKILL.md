@@ -68,26 +68,35 @@ what each threshold keeps.
 2. **Positive control**: a species with known positions in the same tomograms (published coordinates, your own
    refined particles) and its map. Without one there is no calibration: say the result will be uncalibrated.
 3. **Series**: 1-3 well-aligned series first (the decision gate below), the rest only if the test passes.
-4. **Compute**: GPUs and walltime (minutes per tomogram per template at 10 A/px and 7.5 deg; scales with the
-   number of orientations and of runs), and that the jobs may be submitted.
-5. **Threshold and export**: after scoring - show the counts first.
+4. **Compute**: GPUs and walltime - estimate first with `python3 "$S/scripts/tm_cost.py" --dims X,Y,Z --subdiv <n>
+   --sym <S> --runs <r> --tomos <t>` (each finer angular step is 8x the cost; 15 deg (`--subdivisions 2`) is often the
+   only option that fits a budget for small targets or fine pixel sizes) - and that the jobs may be submitted.
+5. **Compartment** (if the target lives in one, e.g. nucleosomes in the nucleus): a mask per tomogram, its grid and
+   frame. Peaks outside it are certain false positives - the best control when the reference is incomplete.
+6. **Threshold and export**: after scoring - show the counts first.
 
 ## Procedure
 
 1. **Contrast gate.** `"$CRYOET_PYTHON" "$S/scripts/check_contrast.py" --tomo <processing>/reconstruction/<ts>_<A>Apx.mrc [--ref <known.star> --ref-angpix <A>]`
-   - BRIGHT: TM can read these tomograms.
+   - BRIGHT: TM can read these tomograms (link them in step 2).
    - DARK (typical when reconstructed with `--dont_invert` for RELION/M): bright reconstructions are needed.
-   Never point TM at the dark ones - it finds holes and gaps with plausible scores.
-2. **Private TM folder.** `bash "$S/scripts/prepare_tm_folder.sh" <source processing dir> <TMPROC>` copies the XMLs
-   (`--link-tomos <A>` instead links existing BRIGHT reconstructions). For DARK data reconstruct there:
+   - No reconstructions at all: reconstruct bright ones (step 2); `tm_run.sbatch` re-runs this gate on them before
+     matching (`CONTRAST_GATE=1`, default) and stops if any is not BRIGHT.
+   Never point TM at dark tomograms - it finds holes and gaps with plausible scores.
+2. **Private TM folder**, one per tomogram pixel size: `bash "$S/scripts/prepare_tm_folder.sh" <source processing dir>
+   <TMPROC> [--series "a b"]` copies the XMLs (`--link-tomos <A>` links existing BRIGHT reconstructions). Otherwise
+   reconstruct there (`ANGPIX="10 5"` does several pixel sizes in one job):
    `CRYOET_SBATCH_OPTS="-o <log>/recon_%j.out" SETTINGS=<.settings> TMPROC=<TMPROC> ANGPIX=<A> [SERIES="a b" TOMOSTAR_DIR=..] cryoet_submit gpu 1 01:00:00 "$S/scripts/recon_for_tm.sbatch"`
    and re-run step 1 on the result (must say BRIGHT).
 3. **Templates.** For the target and for the positive control:
    `"$CRYOET_PYTHON" "$S/scripts/make_templates.py" --map <map> --name <target> --outdir <templates> [--shape-lp 40]`
    -> `<target>.mrc`, `_mirror.mrc` (the other hand), `_shape.mrc` (null 1), `_cyl.mrc` (null 2), and the suggested
    `--template_angpix` / `--template_diameter`. EMDB maps are not guaranteed to have the hand of your tomograms: run
-   both hands until the positive control has shown which convention applies to this data.
-4. **Runs file + TM.** One line per run, `name|template|template_angpix|diameter_A|symmetry[|extra flags]`:
+   both hands until the positive control has shown which convention applies to this data. If it WARNs that Warp's
+   20 %-of-max mask covers little of the envelope (peaky maps: DNA-rich, high resolution), re-run with `--lowpass
+   <2-3 x tomogram A/px>`; otherwise Warp matches a few hot spots.
+4. **Runs file + TM.** One line per run, `name|template|template_angpix|diameter_A|symmetry[|extra flags[|series]]`
+   (the optional series list limits that run, e.g. an extra template on one tomogram only):
    ```
    ctrl|<templates>/ctrl.mrc|<A>|<D>|C1
    ctrl_mirror|<templates>/ctrl_mirror.mrc|<A>|<D>|C1
@@ -96,18 +105,30 @@ what each threshold keeps.
    target_shape|<templates>/target_shape.mrc|<A>|<D>|C7
    target_cyl|<templates>/target_cyl.mrc|<A>|<D>|C7
    ```
-   Show `--help`-checked flags, then submit only after the user agrees:
+   Show the exact commands with `DRY_RUN=1 ... bash "$S/scripts/tm_run.sbatch"` (prints every WarpTools call), check
+   the flags against `--help`, then submit only after the user agrees:
    `CRYOET_SBATCH_OPTS="-o <log>/tm_%j.out" SETTINGS=<.settings> TMPROC=<TMPROC> TOMO_ANGPIX=<A> RUNS=<runs.txt> SERIES="<ts>" TOMOSTAR_DIR=<dir> cryoet_submit gpu <G> <HH:MM:SS> "$S/scripts/tm_run.sbatch"`
-   Defaults: `--subdivisions 3` (7.5 deg), `--npeaks 2000`, `--peak_distance` 0.75 x diameter. Each run gets its own
-   template file name, so score volumes cannot overwrite each other (General rules). Status:
+   Defaults: `--subdivisions 3` (7.5 deg), `--npeaks 2000`, `--peak_distance` 0.75 x diameter - for crowded targets
+   set `PEAK_DIST` below the 5th percentile of the known nearest-neighbour distance (`score_tm.py` prints it) and
+   raise `NPEAKS` to several times the expected copies. Memory: the job default 64G fits ~10 A/px; give ~12-16x the
+   float32 tomogram size at finer pixel sizes (`CRYOET_SBATCH_OPTS="--mem=128G"` for an 8 GB tomogram). Each run gets
+   its own template file name, so score volumes cannot overwrite each other (General rules). Measured times go to
+   `<TMPROC>/logs/tm_timings.tsv`; `tm_cost.py --calibrate <TMPROC>` re-estimates the rest from them. Status:
    `python3 "$S/scripts/tm_status.py" <TMPROC>`. Record job ids and return; do not poll.
-5. **Positive control (gate).** `"$CRYOET_PYTHON" "$S/scripts/score_tm.py" --tmproc <TMPROC> --angpix <A> --runs ctrl ctrl_mirror --positive ctrl ctrl_mirror --ref <known.star> --ref-angpix <A>`
-   -> precision / recall of the top-N peaks (N = known particles) with raw counts and the chance level. It must be
-   far above chance, and one hand clearly above the other: that hand is the convention for every EMDB template on
-   this data. If the control fails, fix the set-up (contrast, pixel size, hand) before reading the target at all.
+5. **Positive control (gate).** `"$CRYOET_PYTHON" "$S/scripts/score_tm.py" --tmproc <TMPROC> --angpix <A> --runs ctrl ctrl_mirror --positive ctrl ctrl_mirror --ref <known.star> --ref-angpix <ref A/px> [--incomplete-ref] [--mask '<dir>/{ts}.mrc' [--mask-flip-z]]`
+   -> recall of the known particles vs the number of peaks taken (0.5-8 x N), next to a shifted-reference and a
+   random chance level, and precision of the top N, all with raw counts. It must be far above chance, and one hand
+   clearly above the other: that hand is the convention for every EMDB template on this data (for pseudo-symmetric
+   targets such as nucleosomes the hand difference can be small at 10 A/px - then say "hand not resolved").
+   - **Reference incomplete** (a published subset): `--incomplete-ref`; read recall, precision is only a lower bound.
+   - **Target = control** (the only known positions are the target's own): the recall is the control, but it is
+     optimistic if the template was averaged from those particles or the positions came from template matching; add
+     the compartment mask as the independent false-positive count.
+   If the control fails, fix the set-up (contrast, pixel size, hand) before reading the target at all.
 6. **Target vs nulls (gate).** `score_tm.py ... --runs target target_mirror target_shape target_cyl --exclude <known.star> --exclude-angpix <A>`
-   (exclude the control species and anything else already known) and
-   `"$CRYOET_PYTHON" "$S/scripts/cross_scores.py" --tmproc <TMPROC> --angpix <A> --target <target in the right hand> --others <target>_shape <target>_cyl ctrl --exclude <known.star> --exclude-angpix <A>`
+   (exclude the control species and anything else already known; add `--mask` to count certain false positives
+   outside the compartment, `--restrict-mask` to score inside only) and
+   `"$CRYOET_PYTHON" "$S/scripts/cross_scores.py" --tmproc <TMPROC> --angpix <A> --target <target in the right hand> --others <target>_shape <target>_cyl ctrl --exclude <known.star> --exclude-angpix <A> [--mask ...]`
    Specific signal: more high peaks than the nulls, and at the target's own peaks the target scores clearly above its
    shape null (paired difference > 0 in most). Equal to the shape null = generic blobs of the right size, not the target.
 7. **Scale up** to all series only if steps 5 and 6 pass (same runs file; drop the nulls only if the user agrees).
@@ -121,9 +142,10 @@ what each threshold keeps.
 
 | gate | show the user | rule |
 |---|---|---|
+| cost | `tm_cost.py` estimate for the plan (angular step, pixel size, runs, tomograms) | fits the approved budget, with 1.5x walltime |
 | contrast | `check_contrast.py` verdict per tomogram | TM only on BRIGHT tomograms |
-| set-up | positive control precision / recall vs chance, both hands (raw counts) | must be far above chance; pick the hand |
-| specificity | target vs shape and cylinder nulls: counts above thresholds, paired cross-scores | no more than the nulls = no evidence; report as negative |
+| set-up | positive control recall vs shifted/random chance, both hands (raw counts) | must be far above chance; pick the hand or say "not resolved" |
+| specificity | target vs shape and cylinder nulls: counts above thresholds, paired cross-scores; peaks outside the compartment mask | no more than the nulls = no evidence; report as negative |
 | scale-up | the two gates above on 1-3 series | expand only on a pass, with the user's OK |
 | threshold | counts kept per threshold, control precision at that score | user chooses; never auto-select |
 
@@ -149,6 +171,13 @@ what each threshold keeps.
   or multiply by the tomogram size in voxels first. Same alignment for picks and export (the TM folder's XMLs).
 - **Whitening.** Measure, do not assume: compare a run with and without `--whiten` on the control (it may change
   nothing). Use a separate template file name for the second run.
+- **Series names contain underscores.** Peaks, tomograms and references are matched by the full series name
+  (`.tomostar` / `_<A>Apx` stripped). Symptom of a mismatch: `score_tm.py` WARNs "no reference particles".
+- **Incomplete references.** A published subset makes precision meaningless (unmatched peaks may be real): read recall
+  vs peaks taken against the shifted-reference chance, and count peaks outside a compartment mask as the false-positive
+  rate. Recall is optimistic when the template was averaged from those particles.
+- **Crowded targets.** `--peak_distance` above the true neighbour distance merges particles; set it from the reference's
+  nearest-neighbour distances and raise `--npeaks`.
 - **Report raw counts** with every precision/recall (matched / labelled, peaks, chance level).
 
 <!-- TODO(jolt-preprint) -->
@@ -159,6 +188,7 @@ what each threshold keeps.
 
 ## References
 - `references/flags.md` - ts_template_match / threshold_picks flags, outputs and naming, build differences.
+- `scripts/tm_cost.py` - GPU-time estimate (voxels, angular step, symmetry), calibrated from your own runs.
 - `references/controls.md` - why each control, how to read the numbers, injection-recovery.
 - `references/lessons.md` - the hard-won rules in detail.
 - `references/worked-example-empiar10499.md` - a public worked example (70S control, GroEL search in one tomogram).

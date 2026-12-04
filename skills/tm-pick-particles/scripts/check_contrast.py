@@ -16,6 +16,8 @@ Verdict per tomogram: BRIGHT / DARK / UNCLEAR (exit 0 if all BRIGHT, 1 otherwise
 """
 import argparse, json, os, sys
 import numpy as np, mrcfile
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tm_common import ts_of
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--tomo", nargs="+", required=True)
@@ -50,9 +52,9 @@ for t in a.tomo:
     v_tail = "BRIGHT" if (hi > 1.5 * -lo and nhi > 3 * max(nlo, 1)) else "DARK" if (-lo > 1.5 * hi and nlo > 3 * max(nhi, 1)) else "UNCLEAR"
     r = dict(tomo=t, angpix=apx, tail_lo=round(lo, 1), tail_hi=round(hi, 1), n_below_8sd=nlo, n_above_8sd=nhi, tails=v_tail)
     if ref:
-        i, rows = ref; name = os.path.basename(t).split("_")[0]
+        i, rows = ref; name = ts_of(t)
         pts = np.array([[float(x[i[f"_rlnCoordinate{q}"]]) for q in "XYZ"] for x in rows
-                        if os.path.basename(x[i["_rlnMicrographName"]]).split(".")[0].split("_")[0] == name]) * a.ref_angpix / apx
+                        if ts_of(x[i["_rlnMicrographName"]]) == name]).reshape(-1, 3) * a.ref_angpix / apx
         if len(pts):
             full = m.data; nz, ny, nx = full.shape; rr = max(1, int(a.radius_A / apx))
             def mean_at(p):
