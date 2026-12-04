@@ -39,3 +39,7 @@
     crashes.
 17. **Never edit a skill's scripts while its jobs run** (bash reads scripts as it goes). Installed plugins are copies;
     when testing from a checkout, run jobs from a frozen copy.
+18. **Batched FFT limit (`CUFFT_EXEC_FAILED`).** Passing the 2^31 check is not enough: Warp transforms `--batch_angles`
+    (8) orientations together over the whole padded tomogram. 7.84 A/px (1024x1024x540 padded, x 8 = 4.5 G) crashed on
+    the first FFT on two different nodes, with two templates; `--batch_angles 4` ran at the same speed per orientation.
+    Do not blame the node first: isolate by swapping one factor at a time (tomogram vs template vs node).

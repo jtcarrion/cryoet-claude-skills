@@ -72,6 +72,14 @@ while IFS='|' read -r NAME TPL TAP DIAM SYM EXTRA RSER; do
   ln -sfn "$(readlink -f "$TPL")" "$TMPROC/tm_templates/$NAME.mrc"
   PD=${PEAK_DIST:-$(awk -v d="$DIAM" 'BEGIN{printf "%.0f", 0.75*d}')}
   TD=$(cryoet_scratch "tm_$NAME" 2>/dev/null || echo "$TMPROC/tasks_${NAME}_${SLURM_JOB_ID:-$$}"); mkdir -p "$TD"
+  BA=$(grep -o -- '--batch_angles [0-9]*' <<< "${EXTRA:-} ${EXTRA_FLAGS:-}" | tail -1 | awk '{print $2}')
+  for t in "$TMPROC"/reconstruction/*_"${APX}"Apx.mrc; do [[ -e "$t" ]] || continue
+    out=$(python3 "$SCRIPTS/tm_cost.py" --tomo "$t" --batch-angles "${BA:-8}" 2>/dev/null)
+    if [[ "$out" == *SAFE_BATCH_ANGLES=* ]]; then
+      sb=${out##*SAFE_BATCH_ANGLES=}; sb=${sb%%[^0-9]*}
+      echo "[$NAME] batched FFT too large at --batch_angles ${BA:-8} for $(basename "$t"): adding --batch_angles $sb"; EXTRA="${EXTRA:-} --batch_angles $sb"; break
+    fi
+  done
   t0=$(date +%s); echo "[$NAME] $(basename "$TPL") @ ${TAP} A, diameter $DIAM, $SYM, peak distance $PD, series ${RS:-all} ${EXTRA:-}"
   # shellcheck disable=SC2086
   run_tm() { WarpTools ts_template_match --settings "$SETTINGS" --input_processing "$TMPROC" --output_processing "$TMPROC" \

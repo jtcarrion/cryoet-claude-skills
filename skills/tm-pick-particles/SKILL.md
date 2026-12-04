@@ -181,6 +181,9 @@ what each threshold keeps.
 - **Size limit.** Warp's padded matching volume must stay below 2^31 voxels (cuFFT): larger tomograms crash-loop with
   `CUFFT_INTERNAL_ERROR` and never finish. `tm_cost.py --tomo <file>` checks it (exit 3); `tm_run.sbatch` refuses such
   tomograms and kills a run after `MAX_CRASHES` (3) worker crashes. Use a coarser pixel size or a Z-cropped tomogram.
+  A second limit: Warp FFTs `--batch_angles` (default 8) orientations at once over the whole padded tomogram; padded
+  voxels x batch above ~4 G dies with `CUFFT_EXEC_FAILED` (7.84 A/px, 1024x1024x512). `tm_cost.py` exits 5 with a safe
+  value and `tm_run.sbatch` adds `--batch_angles` itself; it costs no speed per orientation.
 - **Coordinates.** TM STARs hold coordinates normalised to 0-1 of the tomogram; export with normalised coordinates
   or multiply by the tomogram size in voxels first. Same alignment for picks and export (the TM folder's XMLs).
 - **Whitening.** Measure, do not assume: compare a run with and without `--whiten` on the control (it may change

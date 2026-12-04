@@ -12,10 +12,15 @@ matters (correlation is FFT-based over the whole tomogram). Default anchor: one 
 tomogram headers, and replaces the anchor with your GPU's measured rate. Other GPUs: scale by their FP32 FFT speed.
 The estimate is +-30 %; give walltimes 1.5x the estimate.
 Exit 3 if Warp's padded volume would exceed the cuFFT 32-bit limit (2^31 voxels): such runs crash-loop on the GPU.
+Exit 5 if the padded volume x --batch-angles (Warp default 8: orientations FFT'd together over the WHOLE padded
+tomogram) is too large: workers die with CUFFT_EXEC_FAILED. Prints SAFE_BATCH_ANGLES=<n>; pass --batch_angles <n>
+(tm_run.sbatch does this itself). Measured on an A100 80 GB: 810x810x420 x 8 = 2.2 G ran; 1024x1024x540 x 8 = 4.5 G
+crashed; x 4 = 2.3 G ran (same speed per orientation).
 """
 import argparse, glob, os, re, struct, sys
 
 FFT_LIMIT = 2 ** 31 - 1   # cuFFT plans index with 32-bit ints: Warp's padded matching volume must stay below this
+BATCH_LIMIT = 2 ** 32     # padded volume x batch_angles: 2.2 G ran, 4.5 G crashed (A100 80 GB); padded() over-estimates
 
 
 def padded(n):
@@ -60,6 +65,7 @@ g = ap.add_mutually_exclusive_group(required=True); g.add_argument("--dims", hel
 ap.add_argument("--subdiv", type=int, default=3); ap.add_argument("--sym", default="C1")
 ap.add_argument("--runs", type=int, default=1, help="templates (runs) with these settings"); ap.add_argument("--tomos", type=int, default=1)
 ap.add_argument("--gpus", type=int, default=1); ap.add_argument("--calibrate", metavar="TMPROC")
+ap.add_argument("--batch-angles", type=int, default=8, help="Warp's --batch_angles (default 8)")
 a = ap.parse_args()
 if a.tomo:
     with open(a.tomo, "rb") as fh: dims = list(struct.unpack("<3i", fh.read(12)))
@@ -78,5 +84,11 @@ if pad > FFT_LIMIT:
           f"CUFFT_INTERNAL_ERROR in an endless retry loop. Use a coarser pixel size, or reconstruct a Z-cropped tomogram "
           f"(<= ~{zmax - 40:.0f} slices at this X/Y).")
     sys.exit(3)
+if pad * a.batch_angles > BATCH_LIMIT:
+    safe = max([b for b in (1, 2, 4, 8, 16) if pad * b <= BATCH_LIMIT] or [1])
+    print(f"BATCH TOO LARGE: ~{pad / 1e9:.2f} G padded voxels x --batch_angles {a.batch_angles} = {pad * a.batch_angles / 1e9:.1f} G "
+          f"> {BATCH_LIMIT / 1e9:.1f} G - workers crash with CUFFT_EXEC_FAILED. Pass --batch_angles {safe} (same speed per orientation).")
+    print(f"SAFE_BATCH_ANGLES={safe}")
+    sys.exit(5)
 print(f"{a.runs} run(s) x {a.tomos} tomogram(s) = {tot / 3600:.2f} GPU-h; on {a.gpus} GPU(s) ~{tot / 60 / a.gpus:.0f} min wall "
       f"-> walltime >= {1.5 * tot / 60 / a.gpus:.0f} min")
