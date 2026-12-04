@@ -10,7 +10,8 @@ Two independent tests per tomogram:
          z-score tails and the voxel counts beyond -/+ 8 SD on a strided sample. Strongly asymmetric -> verdict.
   ref    optional --ref STAR of known particles (same frame, --ref-angpix): mean density in a sphere at each particle
          vs at random positions. Particles brighter than random -> BRIGHT.
-Verdict per tomogram: BRIGHT / DARK / UNCLEAR (exit 0 if all BRIGHT, 1 otherwise).
+Verdict per tomogram: BRIGHT / DARK / UNCLEAR. Exit 0 all BRIGHT, 1 any DARK or conflicting, 2 otherwise unclear.
+The ref test is a Welch t of per-particle sphere means vs random (|t| >= --t-min); lamellae without gold need it.
 
   "$CRYOET_PYTHON" check_contrast.py --tomo <dir>/reconstruction/<ts>_10.00Apx.mrc [...] [--ref ref.star --ref-angpix 10]
 """
@@ -25,6 +26,7 @@ ap.add_argument("--ref", help="STAR of known particle centres (rlnCoordinateX/Y/
 ap.add_argument("--ref-angpix", type=float, help="pixel size of --ref coordinates (A)")
 ap.add_argument("--radius-A", type=float, default=60.0, help="sphere radius for the ref test (A)")
 ap.add_argument("--stride", type=int, default=2)
+ap.add_argument("--t-min", type=float, default=4.0, help="|Welch t| of particles vs random needed for a verdict")
 ap.add_argument("--json")
 a = ap.parse_args()
 
@@ -62,15 +64,19 @@ for t in a.tomo:
                 if min(x - rr, y - rr, zz - rr) < 0 or x + rr >= nx or y + rr >= ny or zz + rr >= nz: return np.nan
                 return float(np.asarray(full[zz - rr:zz + rr + 1, y - rr:y + rr + 1, x - rr:x + rr + 1]).mean())
             g = np.random.default_rng(0); rnd = g.uniform([rr, rr, rr], [nx - rr - 1, ny - rr - 1, nz - rr - 1], (max(200, len(pts)), 3))
-            mp = np.nanmean([mean_at(p) for p in pts]); mr = np.nanmean([mean_at(p) for p in rnd]); sd = float(full[::4, ::4, ::4].std())
-            dz = (mp - mr) / sd
-            r.update(ref_n=len(pts), ref_minus_random_sd=round(float(dz), 3), ref="BRIGHT" if dz > 0.05 else "DARK" if dz < -0.05 else "UNCLEAR")
+            vp = np.array([mean_at(p) for p in pts]); vr = np.array([mean_at(p) for p in rnd]); vp, vr = vp[np.isfinite(vp)], vr[np.isfinite(vr)]
+            sd = float(full[::4, ::4, ::4].std()); dz = (vp.mean() - vr.mean()) / sd
+            tw = (vp.mean() - vr.mean()) / np.sqrt(vp.var(ddof=1) / len(vp) + vr.var(ddof=1) / len(vr))   # Welch t
+            r.update(ref_n=int(len(vp)), ref_minus_random_sd=round(float(dz), 3), ref_t=round(float(tw), 1),
+                     ref="BRIGHT" if tw > a.t_min else "DARK" if tw < -a.t_min else "UNCLEAR")
     votes = {r["tails"], r.get("ref", r["tails"])} - {"UNCLEAR"}
     r["verdict"] = votes.pop() if len(votes) == 1 else ("CONFLICT" if len(votes) > 1 else "UNCLEAR")
     allbright &= r["verdict"] == "BRIGHT"; res.append(r)
     print(f"{os.path.basename(t)}: tails {lo:+.1f}/{hi:+.1f} SD, beyond 8 SD {nlo} dark / {nhi} bright -> {v_tail}"
-          + (f"; ref ({r['ref_n']}): {r['ref_minus_random_sd']:+.3f} SD vs random -> {r['ref']}" if "ref" in r else "") + f"  => {r['verdict']}")
+          + (f"; ref ({r['ref_n']}): {r['ref_minus_random_sd']:+.3f} SD vs random, t {r['ref_t']:+.1f} -> {r['ref']}" if "ref" in r else "") + f"  => {r['verdict']}")
+anydark = any(r["verdict"] in ("DARK", "CONFLICT") for r in res)
 print("ALL BRIGHT: template matching can read these tomograms" if allbright else
-      "NOT ALL BRIGHT: reconstruct for TM without --dont_invert (recon_for_tm.sbatch) or check the tomograms")
+      "DARK (or conflicting) tomograms: reconstruct for TM without --dont_invert (recon_for_tm.sbatch)" if anydark else
+      "UNCLEAR: no gold tail and no (or too few) known particles - add --ref <known positions>; the positive control decides")
 if a.json: json.dump(res, open(a.json, "w"), indent=1)
-sys.exit(0 if allbright else 1)
+sys.exit(0 if allbright else 1 if anydark else 2)   # 0 bright, 1 dark/conflict, 2 unclear

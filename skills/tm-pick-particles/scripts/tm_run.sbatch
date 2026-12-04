@@ -10,7 +10,8 @@
 #      optional SERIES ("ts1 ts2", needs TOMOSTAR_DIR), SUBDIV (3 = 7.5 deg), NPEAKS (2000), PEAK_DIST (A; default
 #      0.75 x diameter; set it below the 5th percentile of known nearest-neighbour distances for crowded targets),
 #      MAX_MISSING (2), DEVICES (default all visible), EXTRA_FLAGS (all runs), CONTRAST_GATE (1 = run
-#      check_contrast.py on the tomograms first and stop unless all are BRIGHT; needs CRYOET_PYTHON with numpy).
+#      check_contrast.py first: stop on DARK, warn on UNCLEAR; REF_STAR + REF_ANGPIX = known positions for
+#      gold-free samples; needs CRYOET_PYTHON with numpy).
 # Memory: the #SBATCH default (64G) fits ~10 A/px tomograms; give ~12-16x the float32 tomogram size for finer
 #      pixel sizes via CRYOET_SBATCH_OPTS="--mem=<GB>G" (a 5 A/px 1600x1600x800 tomogram is 8 GB -> ~128G).
 # DRY_RUN=1: print every WarpTools command (no GPU, no activation, no contrast gate) - show this before submitting.
@@ -35,8 +36,10 @@ mkdir -p "$TMPROC/tm_templates" "$TMPROC/logs"; FAILED=0
 if [[ "${DRY_RUN:-0}" != 1 && "${CONTRAST_GATE:-1}" == 1 && -n "${CRYOET_PYTHON:-}" ]]; then
   TOMOS=(); if [[ -n "${SERIES:-}" ]]; then for s in ${SERIES//,/ }; do TOMOS+=("$TMPROC/reconstruction/${s}_${APX}Apx.mrc"); done
   else TOMOS=("$TMPROC"/reconstruction/*_"${APX}"Apx.mrc); fi
-  "$CRYOET_PYTHON" "$(dirname "$0")/check_contrast.py" --tomo "${TOMOS[@]}" --json "$TMPROC/logs/contrast_${APX}.json" \
-    || { echo "CONTRAST GATE: not all tomograms BRIGHT - no matching (CONTRAST_GATE=0 to override)"; exit 3; }
+  REFARGS=(); [[ -n "${REF_STAR:-}" ]] && REFARGS=(--ref "$REF_STAR" --ref-angpix "${REF_ANGPIX:?REF_STAR needs REF_ANGPIX}")
+  "$CRYOET_PYTHON" "$(dirname "$0")/check_contrast.py" --tomo "${TOMOS[@]}" "${REFARGS[@]}" --json "$TMPROC/logs/contrast_${APX}.json"; crc=$?
+  (( crc == 1 )) && { echo "CONTRAST GATE: DARK tomograms - no matching (CONTRAST_GATE=0 to override)"; exit 3; }
+  (( crc == 2 )) && echo "CONTRAST GATE: UNCLEAR (no gold tail; give REF_STAR/REF_ANGPIX) - continuing; the positive control must decide"
 fi
 echo "=== tm_run ${SLURM_JOB_ID:-local} on $(hostname) $(date) | $TMPROC | ${APX} A/px | devices $DEVICES | series ${SERIES:-all}"
 while IFS='|' read -r NAME TPL TAP DIAM SYM EXTRA RSER; do
