@@ -18,3 +18,7 @@ distance (the labels' nearest-neighbour p1).
   (template averaged from the same particles; labels may come from template matching).
 - **5 A/px failed** for a size reason, not a biological one: Warp padded 1606x1606x803 to 1620x1620x840 (> 2^31
   voxels) and crash-looped on CUFFT_INTERNAL_ERROR (`tm_cost.py` now refuses it). 7.84 A/px (1024x1024x512) fits.
+- **7.84 A/px with C2 symmetry failed for two technical reasons, not a biological one.** (1) Warp's batched FFT
+  (`--batch_angles` 8 over the whole padded tomogram) crashed with `CUFFT_EXEC_FAILED`; `--batch_angles 4` ran.
+  (2) The C2 search with a correctly aligned map recovered ~chance (6/412 at 1xN; C1 at 10 A: 59/412), at 15 and 7.5
+  deg (lessons 19). So no pixel-size or angular-step comparison exists yet; the next test is C1 at 7.84 A.

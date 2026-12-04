@@ -43,3 +43,10 @@
     (8) orientations together over the whole padded tomogram. 7.84 A/px (1024x1024x540 padded, x 8 = 4.5 G) crashed on
     the first FFT on two different nodes, with two templates; `--batch_angles 4` ran at the same speed per orientation.
     Do not blame the node first: isolate by swapping one factor at a time (tomogram vs template vs node).
+19. **A C2 search failed where C1 worked (nucleosomes, unexplained).** The C2-aligned copy of the refined map (rotation
+    search: 0.979 cc to the C1 map vs 0.861 for its mirror; dyad on z, self-cc 0.87 after 180 deg about z) searched with
+    `--symmetry C2` found 6-10/412 refined positions at 1xN, at 10 and 7.84 A/px, 15 and 7.5 deg, while the C1 map at
+    10 A/15 deg found 59/412 (mirror 29). Re-centring the labels on the map's core did not rescue it. Warp's C2 angle set
+    (RELION HEALPix, 2304 vs 4608 at order 2) covers all orientations only if the symmetry composes on one side of the
+    rotation (gaps up to 94 deg on the other side), so the reduction is the leading suspect; a C1 run of the C2-aligned
+    map is the test. Until settled: validate any Cn search against C1 (SKILL.md General rules).

@@ -184,6 +184,10 @@ what each threshold keeps.
   A second limit: Warp FFTs `--batch_angles` (default 8) orientations at once over the whole padded tomogram; padded
   voxels x batch above ~4 G dies with `CUFFT_EXEC_FAILED` (7.84 A/px, 1024x1024x512). `tm_cost.py` exits 5 with a safe
   value and `tm_run.sbatch` adds `--batch_angles` itself; it costs no speed per orientation.
+- **Symmetry is not free speed until validated.** Before relying on `--symmetry Cn` (or any n > 1), run the same
+  template with C1 on the positive control or known positions (15 deg is enough) and require similar recall. A C2 search
+  with a correctly aligned nucleosome map (0.98 cc to the C1 map, dyad on z) recovered 6/412 known positions against 59
+  for C1 at 10 A/px, at both 15 and 7.5 deg - see lessons 19. Never compare a symmetric run only with its own nulls.
 - **Coordinates.** TM STARs hold coordinates normalised to 0-1 of the tomogram; export with normalised coordinates
   or multiply by the tomogram size in voxels first. Same alignment for picks and export (the TM folder's XMLs).
 - **Whitening.** Measure, do not assume: compare a run with and without `--whiten` on the control (it may change
