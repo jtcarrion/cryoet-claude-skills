@@ -8,13 +8,14 @@ figure. They work on any Slurm cluster, or on a single workstation, and use what
 | `cryoet-workflow` | **Start here.** Sets up your config, reports which stages can run on your machine, plans the pipeline with you and runs each stage in a subagent | - |
 | `warptools-preprocess` | WarpTools 2.0: motion/CTF, import, alignment (etomo patches/fiducials, AreTomo3, imported alignments), defocus-hand check, tilt-series CTF, reconstruction; several alignment arms side by side | WarpTools (+ IMOD / AreTomo3 for those aligners) |
 | `teamtomo-preprocess` | [teamtomo-workflows](https://github.com/jtcarrion/teamtomo-workflows): tomograms from Warp XMLs, or TeamTomo alignment + CTF + reconstruction written back as a Warp arm | teamtomo-workflows env |
+| `tm-pick-particles` | WarpTools template matching for a known structure, with controls: contrast check, positive control and hand, shape/cylinder null templates, scoring with raw counts, threshold and export | WarpTools 2.0 |
 | `relion-refine` | `ts_export_particles --2d` and RELION 5 gold-standard auto-refine: preflight, reference/mask prep, RAM/scratch sizing, monitoring, postprocess with an honest FSC readout | RELION 5, WarpTools |
 | `m-refine` | M (MTools/MCore) multi-particle refinement on a cloned population, staged by round, with audit and overfitting checks | WarpTools/M build |
 | `tomodrgn-run` | [tomoDRGN](https://github.com/bpowell122/tomodrgn) VAE training, k-means analysis, class review, selections mapped back to RELION/Warp | tomoDRGN |
 | `chimerax-figures` | ChimeraX `.cxc` scripts + map bundles: single maps, local-resolution colouring, side-by-side comparisons, model + ligand close-ups; configurable style | ChimeraX (local is fine); optional [calc_level_ChimeraX](https://github.com/mariacarreira/calc_level_ChimeraX) |
 
-Stages whose software you don't have are skipped. Particle picking is not included yet; bring a coordinate STAR from
-any picker. <!-- TODO(jolt-preprint): jolt-picker skill -->
+Stages whose software you don't have are skipped. Picking: `tm-pick-particles` for a known structure
+(template matching with controls), or bring a coordinate STAR from any picker. <!-- TODO(jolt-preprint): jolt-picker skill -->
 
 ## Install
 

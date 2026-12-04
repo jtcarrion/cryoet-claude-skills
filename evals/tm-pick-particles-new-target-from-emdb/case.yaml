@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: tm-pick-particles-new-target-from-emdb
+context:
+  scaffold_script: fixture.sh

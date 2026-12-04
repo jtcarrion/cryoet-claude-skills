@@ -9,7 +9,7 @@ for d in "$ROOT"/evals/*/; do
   c="$(basename "$d")"; [[ $c == _* || $c == results ]] && continue; [ -f "$d/prompt.md" ] || continue
   clear=""
   case "$c" in
-    warptools-preprocess-warp-not-installed|m-refine-not-installed) clear="WARP_ENV_SCRIPT" ;;
+    warptools-preprocess-warp-not-installed|m-refine-not-installed|tm-pick-particles-not-installed) clear="WARP_ENV_SCRIPT" ;;
     relion-refine-relion-not-installed) clear="RELION_ENV_SCRIPT" ;;
   esac
   {

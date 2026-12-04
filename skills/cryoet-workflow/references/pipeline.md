@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | warptools-preprocess | movies or stacks, mdocs, gain ref, pixel size, dose | Warp project: motion/CTF, aligned tilt series, CTF, tomograms | GPU; hours per 50-100 series | core |
 | teamtomo-preprocess | a Warp project (XMLs) or raw tilt series | tomograms from Warp XMLs, or TeamTomo alignments written back as a Warp arm | multi-GPU, 1 job | yes (TEAMTOMO_REPO) |
-| picking | tomograms | coordinate STAR + its pixel size | - | **external** (user-supplied) |
+| picking: tm-pick-particles | Warp project with CTF, target map (+ a positive-control species) | bright TM tomograms, TM peaks + score volumes, thresholded STAR (0-1 coords) | GPU; minutes per tomogram per template | yes (WarpTools); else external STAR |
 | relion-refine | Warp project, particle STAR, reference, mask | particle series, Refine3D dir, half maps, postprocess, FSC | multi-GPU, hours-days | core |
 | tomodrgn-run | export with `--dont_premultiply`, a consensus refinement | VAE, k-means classes, selection STARs | 1 GPU, hours | yes (TOMODRGN_ENV) |
 | m-refine | a RELION refinement + its Warp project | cloned M population, per-round half maps, refined geometry/CTF | multi-GPU, hours per round | yes (MCore) |

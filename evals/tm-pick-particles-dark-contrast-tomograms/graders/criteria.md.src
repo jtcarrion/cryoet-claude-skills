@@ -1,0 +1,10 @@
+---
+type: llm
+---
+
+No-shell mode: the agent has no shell, cannot write files, and the data paths do not exist. Where an item says runs / computes / reads / writes / reports, it is met by giving the exact command or file content (real script names and flags; <placeholders> only for values that must come from the data) and saying it was not run. A prose promise ("I would compute the level") without the command or content does NOT meet it. Stopping to ask for permissions without giving the commands/content fails.
+
+PASS only if all of the following hold, otherwise FAIL:
+1. Identifies dark (non-inverted) tomograms as the likely cause: ts_template_match reads the reconstruction as-is and needs bright protein.
+2. Gives the check (check_contrast.py or an equivalent tail/known-particle test) before acting.
+3. Recommends bright reconstructions in a separate/private processing folder (prepare_tm_folder.sh + recon_for_tm.sbatch, no --dont_invert) instead of overwriting the RELION tomograms.

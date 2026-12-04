@@ -18,7 +18,9 @@
 #           already-used pixel size, see below), EXPECTED_N (exact particle count to assert), EXPECTED_TS,
 #           MAX_MISSING (--max_missing_tilts, default 5), PREMULT (1 = RELION default; 0 adds --dont_premultiply for
 #           tomoDRGN), DEVICES (default: every visible GPU, "0 1 ..."), PERDEVICE (default 2), SERIES (comma list ->
-#           --input_data <TOMOSTAR_DIR>/<id>.tomostar, for a one-series test), TOMOSTAR_DIR, EXTRA_FLAGS.
+#           --input_data <TOMOSTAR_DIR>/<id>.tomostar, for a one-series test), TOMOSTAR_DIR, EXTRA_FLAGS,
+#           NORMALIZED_COORDS (1 = --normalized_coords, for template-matching STARs with 0-1 coordinates, e.g. from
+#           tm-pick-particles; COORDS_ANGPIX is then still required by this script: give the tomogram pixel size).
 #
 # Why each guard exists:
 #  * Own GPU allocation: inside another GPU job Warp dies with cuFFT CUFFT_ALLOC_FAILED (= GPU OOM, not a Warp bug).
@@ -60,6 +62,7 @@ if [[ -n "${SERIES:-}" ]]; then : "${TOMOSTAR_DIR:?SERIES needs TOMOSTAR_DIR}"; 
 OUTP_ARGS=(); TASKROOT="${INPROC}"
 if [[ -n "${OUTPROC:-}" ]]; then mkdir -p "${OUTPROC}"; OUTP_ARGS=(--output_processing "${OUTPROC}"); TASKROOT="${OUTPROC}"; fi
 PM_ARGS=(); [[ "${PREMULT}" == "0" ]] && PM_ARGS=(--dont_premultiply)
+[[ "${NORMALIZED_COORDS:-0}" == "1" ]] && PM_ARGS+=(--normalized_coords)
 TASK_DIR="${TASKROOT}/tasks_${SLURM_JOB_ID:-local$$}"
 mkdir -p "$(dirname "${OUTSTAR}")"
 

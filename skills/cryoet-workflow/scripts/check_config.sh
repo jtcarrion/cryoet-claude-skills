@@ -44,6 +44,7 @@ probe teamtomo  teamtomo-preprocess
 probe relion    relion-refine
 probe m         m-refine
 probe tomodrgn  tomodrgn-run
+probe warp      tm-pick-particles
 row chimerax-figures ok "writes .cxc bundles to open in ChimeraX anywhere${CHIMERAX_BIN:+ (local binary: $CHIMERAX_BIN)}"
 probe calc_level "  calc_level (contours)"
 probe noise2map "  noise2map"

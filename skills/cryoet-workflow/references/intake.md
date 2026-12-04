@@ -45,7 +45,7 @@ Source for D: `"$CRYOET_PYTHON" $S/_lib/inspect_mdoc.py --mdocs <dir> --frames <
 | D7 | Tilt scheme / range / defocus range | auto | warptools (CTF search range) |
 | D8 | Gold fiducials in the sample? Bead size (nm)? | ask | warptools (aligner choice) |
 | E1 | Target: what particle, approx. mass (kDa) or size (A), symmetry? | ask | relion (box, mask), figures (contour) |
-| E2 | Particle coordinates: do you have a STAR (from which picker, at what pixel size, in which tomogram frame)? | ask - **picking is not part of these skills** | relion |
+| E2 | Particle coordinates: do you have a STAR (from which picker, at what pixel size, in which tomogram frame)? | ask; if none: tm-pick-particles for a known structure (map + positive control), else an external picker | relion, tm-pick-particles |
 | E3 | Reference: EMDB id / local map, or de novo? Is it known to be the correct hand? | ask | relion, figures |
 | E4 | How far to go: consensus map only / + tomoDRGN cleaning / + M refinement / + figures | ask (offer only stages `check_config` marks ok) | plan |
 | E5 | Validate on a small subset first? Which 2-3 series? (pick well-populated, well-aligned ones) | ask (recommend yes) | plan |
