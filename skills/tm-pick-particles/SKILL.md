@@ -80,8 +80,10 @@ what each threshold keeps.
 1. **Contrast gate.** `"$CRYOET_PYTHON" "$S/scripts/check_contrast.py" --tomo <processing>/reconstruction/<ts>_<A>Apx.mrc [--ref <known.star> --ref-angpix <A>]`
    - BRIGHT: TM can read these tomograms (link them in step 2).
    - DARK (typical when reconstructed with `--dont_invert` for RELION/M): bright reconstructions are needed.
-   - No reconstructions at all: reconstruct bright ones (step 2); `tm_run.sbatch` re-runs this gate on them before
-     matching (`CONTRAST_GATE=1`, default) and stops if any is not BRIGHT.
+   - UNCLEAR: no gold tail and no known particles given - pass `--ref <known positions>` (gold-free lamellae need it).
+   - No reconstructions at all: reconstruct bright ones (step 2); `tm_run.sbatch` re-runs this gate before matching
+     (`CONTRAST_GATE=1`, default; `REF_STAR`/`REF_ANGPIX` for the known-particle test): it stops on DARK and warns on
+     UNCLEAR (the positive control then decides).
    Never point TM at dark tomograms - it finds holes and gaps with plausible scores.
 2. **Private TM folder**, one per tomogram pixel size: `bash "$S/scripts/prepare_tm_folder.sh" <source processing dir>
    <TMPROC> [--series "a b"]` copies the XMLs (`--link-tomos <A>` links existing BRIGHT reconstructions). Otherwise
@@ -113,7 +115,9 @@ what each threshold keeps.
    raise `NPEAKS` to several times the expected copies. Memory: the job default 64G fits ~10 A/px; give ~12-16x the
    float32 tomogram size at finer pixel sizes (`CRYOET_SBATCH_OPTS="--mem=128G"` for an 8 GB tomogram). Each run gets
    its own template file name, so score volumes cannot overwrite each other (General rules). Measured times go to
-   `<TMPROC>/logs/tm_timings.tsv`; `tm_cost.py --calibrate <TMPROC>` re-estimates the rest from them. Status:
+   `<TMPROC>/logs/tm_timings.tsv`; `tm_cost.py --calibrate <TMPROC>` re-estimates the rest from them.
+   `TIME_BUDGET_MIN` (a few minutes under the walltime) skips lower-priority runs that would not fit - list runs in
+   priority order. The job log records the skill version it ran. Status:
    `python3 "$S/scripts/tm_status.py" <TMPROC>`. Record job ids and return; do not poll.
 5. **Positive control (gate).** `"$CRYOET_PYTHON" "$S/scripts/score_tm.py" --tmproc <TMPROC> --angpix <A> --runs ctrl ctrl_mirror --positive ctrl ctrl_mirror --ref <known.star> --ref-angpix <ref A/px> [--incomplete-ref] [--mask '<dir>/{ts}.mrc' [--mask-flip-z]]`
    -> recall of the known particles vs the number of peaks taken (0.5-8 x N), next to a shifted-reference and a

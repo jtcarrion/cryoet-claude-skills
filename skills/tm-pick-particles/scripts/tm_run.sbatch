@@ -14,6 +14,8 @@
 #      gold-free samples; needs CRYOET_PYTHON with numpy).
 # Memory: the #SBATCH default (64G) fits ~10 A/px tomograms; give ~12-16x the float32 tomogram size for finer
 #      pixel sizes via CRYOET_SBATCH_OPTS="--mem=<GB>G" (a 5 A/px 1600x1600x800 tomogram is 8 GB -> ~128G).
+# TIME_BUDGET_MIN: before each run, predict its time from the runs done so far (per tomogram) and skip it if it would
+#      exceed the budget - list runs in priority order and set it a few minutes below the walltime.
 # DRY_RUN=1: print every WarpTools command (no GPU, no activation, no contrast gate) - show this before submitting.
 # Use one TM folder per tomogram pixel size when jobs run concurrently (tm_templates/<name>.mrc is per folder).
 # Every run gets its OWN template file name (<TMPROC>/tm_templates/<name>.mrc -> symlink): WarpTools names the
@@ -27,6 +29,7 @@
 set -o pipefail
 [[ "${1:-}" == -h || "${1:-}" == --help ]] && { sed -n '/^# ====/,/^# ====/p' "$0"; exit 0; }
 CRYOET_LIB="${CRYOET_LIB:-$(cd "$(dirname "$0")" && pwd)/_lib}"; source "$CRYOET_LIB/cryoet_config.sh" || exit 2
+SCRIPTS="$(cd "$CRYOET_LIB/.." && pwd)"   # NOT dirname $0: under sbatch that is Slurm's spool copy
 : "${SETTINGS:?}" "${TMPROC:?}" "${TOMO_ANGPIX:?}" "${RUNS:?}"
 APX=$(printf '%.2f' "$TOMO_ANGPIX"); ls "$TMPROC"/reconstruction/*_"${APX}"Apx.mrc >/dev/null 2>&1 \
   || { echo "ERROR: no reconstructions at ${APX} A/px in $TMPROC/reconstruction (recon_for_tm.sbatch)" >&2; [[ "${DRY_RUN:-0}" == 1 ]] || exit 1; }
@@ -37,11 +40,15 @@ if [[ "${DRY_RUN:-0}" != 1 && "${CONTRAST_GATE:-1}" == 1 && -n "${CRYOET_PYTHON:
   TOMOS=(); if [[ -n "${SERIES:-}" ]]; then for s in ${SERIES//,/ }; do TOMOS+=("$TMPROC/reconstruction/${s}_${APX}Apx.mrc"); done
   else TOMOS=("$TMPROC"/reconstruction/*_"${APX}"Apx.mrc); fi
   REFARGS=(); [[ -n "${REF_STAR:-}" ]] && REFARGS=(--ref "$REF_STAR" --ref-angpix "${REF_ANGPIX:?REF_STAR needs REF_ANGPIX}")
-  "$CRYOET_PYTHON" "$(dirname "$0")/check_contrast.py" --tomo "${TOMOS[@]}" "${REFARGS[@]}" --json "$TMPROC/logs/contrast_${APX}.json"; crc=$?
+  [[ -f "$SCRIPTS/check_contrast.py" ]] || { echo "CONTRAST GATE: $SCRIPTS/check_contrast.py not found (CRYOET_LIB=$CRYOET_LIB)"; exit 3; }
+  "$CRYOET_PYTHON" "$SCRIPTS/check_contrast.py" --tomo "${TOMOS[@]}" "${REFARGS[@]}" --json "$TMPROC/logs/contrast_${APX}.json"; crc=$?
   (( crc == 1 )) && { echo "CONTRAST GATE: DARK tomograms - no matching (CONTRAST_GATE=0 to override)"; exit 3; }
   (( crc == 2 )) && echo "CONTRAST GATE: UNCLEAR (no gold tail; give REF_STAR/REF_ANGPIX) - continuing; the positive control must decide"
 fi
 echo "=== tm_run ${SLURM_JOB_ID:-local} on $(hostname) $(date) | $TMPROC | ${APX} A/px | devices $DEVICES | series ${SERIES:-all}"
+SKV=$(git -C "$SCRIPTS" describe --always --dirty 2>/dev/null || grep -o '"version": *"[^"]*"' "$SCRIPTS/../../../.claude-plugin/plugin.json" 2>/dev/null)
+echo "skill: $SCRIPTS (${SKV:-version unknown})"
+T_START=$(date +%s); DONE_S=0; DONE_UNITS=0   # TIME_BUDGET_MIN: skip remaining runs that are predicted not to fit
 while IFS='|' read -r NAME TPL TAP DIAM SYM EXTRA RSER; do
   [[ -z "${NAME// }" || "$NAME" == \#* ]] && continue
   [[ -s "$TPL" ]] || { echo "[$NAME] ERROR template not found: $TPL"; FAILED=1; continue; }
@@ -51,6 +58,11 @@ while IFS='|' read -r NAME TPL TAP DIAM SYM EXTRA RSER; do
     if [[ -n "${RS// }" ]]; then done_all=1; for s in $RS; do [[ -s "$TMPROC/matching/${s}_${APX}Apx_${NAME}.star" ]] || done_all=0; done
     else done_all=0; ls "$TMPROC"/matching/*_"${APX}"Apx_"$NAME".star >/dev/null 2>&1 && done_all=1; fi
     (( done_all )) && { echo "[$NAME] done before for these series - skip (FORCE=1 to redo)"; continue; }
+  fi
+  NS=$(wc -w <<< "${RS:-}"); (( NS > 0 )) || NS=$(ls "$TMPROC"/reconstruction/*_"${APX}"Apx.mrc 2>/dev/null | wc -l)
+  if [[ -n "${TIME_BUDGET_MIN:-}" ]] && (( DONE_UNITS > 0 )); then
+    pred=$(( DONE_S * NS / DONE_UNITS )); used=$(( $(date +%s) - T_START ))
+    if (( used + pred > TIME_BUDGET_MIN * 60 )); then echo "[$NAME] SKIPPED: predicted ${pred}s, ${used}s used of ${TIME_BUDGET_MIN} min budget (runs are in priority order)"; continue; fi
   fi
   ln -sfn "$(readlink -f "$TPL")" "$TMPROC/tm_templates/$NAME.mrc"
   PD=${PEAK_DIST:-$(awk -v d="$DIAM" 'BEGIN{printf "%.0f", 0.75*d}')}
@@ -66,6 +78,7 @@ while IFS='|' read -r NAME TPL TAP DIAM SYM EXTRA RSER; do
   run_tm > "$TMPROC/logs/tm_${NAME}.log" 2>&1
   rc=$?; rm -rf "$TD"; dt=$(( $(date +%s) - t0 )); nser=$(wc -w <<< "${RS:-x}")
   echo "[$NAME] exit $rc after $dt s (log $TMPROC/logs/tm_${NAME}.log)"
+  (( rc == 0 )) && { DONE_S=$(( DONE_S + dt )); DONE_UNITS=$(( DONE_UNITS + NS )); }
   echo -e "$NAME\t$APX\t${SUBDIV:-3}\t$SYM\t$nser\t$dt\t$rc" >> "$TMPROC/logs/tm_timings.tsv"   # for tm_cost.py --calibrate
   (( rc == 0 )) || FAILED=1
 done < "$RUNS"
