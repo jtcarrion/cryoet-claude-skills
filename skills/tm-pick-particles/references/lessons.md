@@ -32,3 +32,10 @@
     the fraction of known particles inside.
 15. **Memory and folders at fine pixel size.** A 5 A/px lamella tomogram is ~8 GB float32; request ~12-16x that.
     Keep one TM folder per tomogram pixel size when jobs run at the same time.
+16. **cuFFT size limit.** Warp pads the whole tomogram for matching; above ~2^31 voxels after padding (e.g.
+    1606x1606x803 at 5 A/px -> 1620x1620x840) every worker dies with `CUFFT_INTERNAL_ERROR` and Warp restarts it
+    forever - no output, the whole walltime burnt. Check with `tm_cost.py --tomo` (exit 3); use a coarser pixel size
+    or a Z-cropped reconstruction. `tm_run.sbatch` refuses such tomograms and stops a run after `MAX_CRASHES` worker
+    crashes.
+17. **Never edit a skill's scripts while its jobs run** (bash reads scripts as it goes). Installed plugins are copies;
+    when testing from a checkout, run jobs from a frozen copy.

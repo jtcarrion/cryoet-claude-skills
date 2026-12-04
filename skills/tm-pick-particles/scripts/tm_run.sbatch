@@ -31,7 +31,12 @@ set -o pipefail
 CRYOET_LIB="${CRYOET_LIB:-$(cd "$(dirname "$0")" && pwd)/_lib}"; source "$CRYOET_LIB/cryoet_config.sh" || exit 2
 SCRIPTS="$(cd "$CRYOET_LIB/.." && pwd)"   # NOT dirname $0: under sbatch that is Slurm's spool copy
 : "${SETTINGS:?}" "${TMPROC:?}" "${TOMO_ANGPIX:?}" "${RUNS:?}"
-APX=$(printf '%.2f' "$TOMO_ANGPIX"); ls "$TMPROC"/reconstruction/*_"${APX}"Apx.mrc >/dev/null 2>&1 \
+APX=$(printf '%.2f' "$TOMO_ANGPIX")
+for t in "$TMPROC"/reconstruction/*_"${APX}"Apx.mrc; do [[ -e "$t" ]] || continue
+  python3 "$(cd "${CRYOET_LIB:-$(dirname "$0")/_lib}/.." && pwd)/tm_cost.py" --tomo "$t" >/dev/null 2>&1
+  if (( $? == 3 )); then echo "ERROR: $(basename "$t") exceeds the cuFFT size limit after Warp's padding (tm_cost.py --tomo $t)" >&2; [[ "${DRY_RUN:-0}" == 1 ]] || exit 4; fi
+done
+ls "$TMPROC"/reconstruction/*_"${APX}"Apx.mrc >/dev/null 2>&1 \
   || { echo "ERROR: no reconstructions at ${APX} A/px in $TMPROC/reconstruction (recon_for_tm.sbatch)" >&2; [[ "${DRY_RUN:-0}" == 1 ]] || exit 1; }
 [[ "${DRY_RUN:-0}" == 1 ]] || { cryoet_activate warp || exit 2; }
 NG=$( { nvidia-smi -L 2>/dev/null || true; } | grep -c '^GPU' || true); DEVICES=${DEVICES:-$(seq -s' ' 0 $(( ${NG:-1} > 0 ? NG - 1 : 0 )))}
@@ -75,7 +80,16 @@ while IFS='|' read -r NAME TPL TAP DIAM SYM EXTRA RSER; do
     --peak_distance "$PD" --npeaks "${NPEAKS:-2000}" --max_missing_tilts "${MAX_MISSING:-2}" --override_suffix "_$NAME" \
     --device_list $DEVICES --perdevice 1 --task_dir "$TD" ${EXTRA:-} ${EXTRA_FLAGS:-}; }
   if [[ "${DRY_RUN:-0}" == 1 ]]; then WarpTools() { printf '%q ' WarpTools "$@"; echo; }; run_tm; unset -f WarpTools; rm -rf "$TD"; continue; fi
-  run_tm > "$TMPROC/logs/tm_${NAME}.log" 2>&1
+  # watchdog: Warp restarts crashed workers forever; stop after MAX_CRASHES worker crashes (default 3)
+  LOG="$TMPROC/logs/tm_${NAME}.log"; run_tm > "$LOG" 2>&1 & WPID=$!
+  while kill -0 $WPID 2>/dev/null; do
+    sleep 30; nc=$(grep -c 'terminate called\|CUFFT_\|CUDA error' "$LOG" 2>/dev/null || true)
+    if (( ${nc:-0} >= ${MAX_CRASHES:-3} )); then
+      echo "[$NAME] WATCHDOG: $nc worker crashes ($(grep -m1 -o 'CUFFT_[A-Z_]*\|CUDA error[^,]*' "$LOG")) - stopping this run"
+      pkill -TERM -P $WPID 2>/dev/null; kill -TERM $WPID 2>/dev/null; sleep 5; pkill -KILL -f "task_dir $TD" 2>/dev/null; break
+    fi
+  done
+  wait $WPID
   rc=$?; rm -rf "$TD"; dt=$(( $(date +%s) - t0 )); nser=$(wc -w <<< "${RS:-x}")
   echo "[$NAME] exit $rc after $dt s (log $TMPROC/logs/tm_${NAME}.log)"
   (( rc == 0 )) && { DONE_S=$(( DONE_S + dt )); DONE_UNITS=$(( DONE_UNITS + NS )); }

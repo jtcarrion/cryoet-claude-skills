@@ -146,7 +146,7 @@ what each threshold keeps.
 
 | gate | show the user | rule |
 |---|---|---|
-| cost | `tm_cost.py` estimate for the plan (angular step, pixel size, runs, tomograms) | fits the approved budget, with 1.5x walltime |
+| cost | `tm_cost.py` estimate for the plan (angular step, pixel size, runs, tomograms) | fits the approved budget, with 1.5x walltime; not TOO LARGE (cuFFT limit) |
 | contrast | `check_contrast.py` verdict per tomogram | TM only on BRIGHT tomograms |
 | set-up | positive control recall vs shifted/random chance, both hands (raw counts) | must be far above chance; pick the hand or say "not resolved" |
 | specificity | target vs shape and cylinder nulls: counts above thresholds, paired cross-scores; peaks outside the compartment mask | no more than the nulls = no evidence; report as negative |
@@ -171,6 +171,9 @@ what each threshold keeps.
 - **Sensitivity is limited by pixel size and size.** At 10 A/px, complexes much smaller than a ribosome carry little
   detail beyond their envelope; a negative result there is weak. Say so; finer pixel size or an injection-recovery
   test (planting the template into a tomogram and re-finding it) measures what TM can see.
+- **Size limit.** Warp's padded matching volume must stay below 2^31 voxels (cuFFT): larger tomograms crash-loop with
+  `CUFFT_INTERNAL_ERROR` and never finish. `tm_cost.py --tomo <file>` checks it (exit 3); `tm_run.sbatch` refuses such
+  tomograms and kills a run after `MAX_CRASHES` (3) worker crashes. Use a coarser pixel size or a Z-cropped tomogram.
 - **Coordinates.** TM STARs hold coordinates normalised to 0-1 of the tomogram; export with normalised coordinates
   or multiply by the tomogram size in voxels first. Same alignment for picks and export (the TM folder's XMLs).
 - **Whitening.** Measure, do not assume: compare a run with and without `--whiten` on the control (it may change
