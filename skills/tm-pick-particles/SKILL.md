@@ -135,6 +135,13 @@ what each threshold keeps.
    `"$CRYOET_PYTHON" "$S/scripts/cross_scores.py" --tmproc <TMPROC> --angpix <A> --target <target in the right hand> --others <target>_shape <target>_cyl ctrl --exclude <known.star> --exclude-angpix <A> [--mask ...]`
    Specific signal: more high peaks than the nulls, and at the target's own peaks the target scores clearly above its
    shape null (paired difference > 0 in most). Equal to the shape null = generic blobs of the right size, not the target.
+   The MIRRORED template is often the sharpest null: same shape, mass and size, only the hand differs - a template
+   that clearly beats its mirror (recall, paired scores) is seeing chiral detail.
+   With refined orientations of known particles (a RELION refinement of them, template = that map):
+   `"$CRYOET_PYTHON" "$S/scripts/angle_check.py" --tmproc <TMPROC> --angpix <A> --runs <target> <target>_shape --data <run_data.star> --data-angpix <A>`
+   - agreement within 30 deg far above shuffled pairing = TM recovers orientations, not only positions.
+   Detection is not picking: report separately whether the controls are beaten AND whether any threshold gives a
+   usable set (score tail, certain false positives outside the compartment, recall at that threshold).
 7. **Scale up** to all series only if steps 5 and 6 pass (same runs file; drop the nulls only if the user agrees).
 8. **Threshold and export.** Calibrate the threshold on the positive control (score where its precision drops),
    apply it with `WarpTools threshold_picks --settings <.settings> --input_processing <TMPROC> --in_suffix <run> --out_suffix <run>_thr<x> --minimum <x> [--out_combined <file.star>]`,
@@ -199,3 +206,4 @@ what each threshold keeps.
 - `references/controls.md` - why each control, how to read the numbers, injection-recovery.
 - `references/lessons.md` - the hard-won rules in detail.
 - `references/worked-example-empiar10499.md` - a public worked example (70S control, GroEL search in one tomogram).
+- `references/worked-example-nucleosomes.md` - a hard case: nucleosomes in nuclear lamellae, incomplete labels, mask.

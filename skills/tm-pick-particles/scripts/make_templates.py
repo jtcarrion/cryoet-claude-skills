@@ -66,7 +66,7 @@ def edge(d, wd=12.0): return np.where(d <= 0, 1.0, np.where(d < wd, 0.5 * (1 + n
 cyl = edge(np.hypot(xx, yy) - D / 2) * edge(np.abs(zz) - H / 2) * float(v[v > 0.2 * v.max()].mean())
 w(f"{a.name}_cyl.mrc", cyl)
 diam = float(np.ceil(1.15 * np.hypot(D, H) / np.sqrt(2) / 10.0) * 10)  # mask sphere with ~15 % margin
-info = dict(source=os.path.abspath(a.map), angpix=apx, box=n, inverted=a.invert, envelope_D_A=round(D, 1), envelope_H_A=round(H, 1),
+info = dict(source=os.path.abspath(a.map), angpix=apx, shape_filter="fourier raised-cosine", template_lowpass_A=a.lowpass, box=n, inverted=a.invert, envelope_D_A=round(D, 1), envelope_H_A=round(H, 1),
             suggested_template_diameter_A=diam, shape_lp_A=a.shape_lp,
             warp_mask_volume_A3={k2: warp_mask_vol(x) for k2, x in [("template", v), ("shape", shape), ("cyl", cyl)]})
 json.dump(info, open(os.path.join(a.outdir, f"{a.name}_templates.json"), "w"), indent=1)
