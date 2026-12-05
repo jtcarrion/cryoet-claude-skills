@@ -18,7 +18,9 @@ distance (the labels' nearest-neighbour p1).
   (template averaged from the same particles; labels may come from template matching).
 - **5 A/px failed** for a size reason, not a biological one: Warp padded 1606x1606x803 to 1620x1620x840 (> 2^31
   voxels) and crash-looped on CUFFT_INTERNAL_ERROR (`tm_cost.py` now refuses it). 7.84 A/px (1024x1024x512) fits.
-- **7.84 A/px with C2 symmetry failed for two technical reasons, not a biological one.** (1) Warp's batched FFT
-  (`--batch_angles` 8 over the whole padded tomogram) crashed with `CUFFT_EXEC_FAILED`; `--batch_angles 4` ran.
-  (2) The C2 search with a correctly aligned map recovered ~chance (6/412 at 1xN; C1 at 10 A: 59/412), at 15 and 7.5
-  deg (lessons 19). So no pixel-size or angular-step comparison exists yet; the next test is C1 at 7.84 A.
+- **7.84 A/px (C1, 15 deg, Position_5, 414 published; batch_angles 4 set automatically):** template / mirror recall
+  at 1xN 52 / 25, at 8xN 152 / 88 (shifted chance 3 and 10); 10 A on the same tomogram: 62 / 30 and 191 / 120.
+  Paired template - mirror at the template's peaks +0.30 (491/500; 10 A: +0.16); orientations within 30 deg 26/113
+  (10 A: 45/142); peaks above 2 outside the nucleus 338/861 (10 A: 183/507). Finer pixels sharpened the hand
+  contrast but did not raise recall or cut false positives: pixel size is not the lever here (template ~19 A).
+- **A C2-aligned copy of the map failed** (4-10/412 with C1 or C2) for an unknown reason - lessons 19.
