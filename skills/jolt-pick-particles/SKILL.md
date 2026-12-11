@@ -31,6 +31,8 @@ cryoet_have jolt || echo "JOLT NOT ENABLED/INSTALLED"
 ( cryoet_activate jolt && jolt --version && echo "topaz: ${JOLT_TOPAZ_BIN:-$(command -v topaz)}" )
 [ -n "${JOLT_WEIGHTS:-}" ] && [ -f "$JOLT_WEIGHTS" ] || echo "Topaz-Tilt weights missing (JOLT_WEIGHTS)"
 [ -n "${JOLT_REPO:-}" ] && git -C "$JOLT_REPO" log -1 --oneline           # installed commit
+[ -n "${JOLT_REPO:-}" ] && { git -C "$JOLT_REPO" merge-base --is-ancestor bc79f4d HEAD 2>/dev/null \
+  || echo "JOLT older than bc79f4d (minimum): no --warp_settings - reinstall with install_jolt.sh --ref main"; }
 cryoet_have warp || echo "WarpTools not configured (needed upstream and for export)"
 [ -n "${SITE_NOTES_FILE:-}" ] && cat "$SITE_NOTES_FILE"                     # site rules - obey them
 ```
@@ -138,6 +140,11 @@ what each cut keeps (raw counts), the frame-test verdict, and the next stage.
    each candidate (re-run step 4 with `--star <candidate>`). FOM cuts via `submit_jolt.sh filter JPROJ=..
    MIN_FOM=<x> [DEDUP=<px>] [BORDER=<px>]` (CPU, seconds; per-gate counts in the `.json`). Let the user choose;
    record the chosen set (`particle_sets`).
+   **Gold: a FOM cut does not remove gold.** Gold beads score high (1,183 picks passed FOM >= 0.4 in a 65-series
+   run). Default candidate = FOM >= 0.4 THEN gold removed: run `check_picks.py --star <fom set> ... --write
+   <JPROJ>/particles_fom0.4_nogold.star --max-cz 1e9 --drop-gold` (`--max-cz 1e9` = no contrast cut, gold only;
+   points outside the volume are dropped too). Report how many gold-like points were removed. Skip only for
+   gold-free samples (lamellae without beads) and say so.
 6. **Hand-off to relion-refine.** `ts_export_particles --input_star <set> --coords_angpix <tilt-stack A/px>` from the
    processing folder whose alignment the particles belong to (see the alignment gate), then refinement. The map is
    the real test of a pick set: compare with a random-pose control and an external reference (relion-refine).
@@ -155,7 +162,7 @@ what each cut keeps (raw counts), the frame-test verdict, and the next stage.
 | weights | weights file + md5, tilt-stack pixel size | v1 uses the pretrained generalist weights only (no fine-tuning); 10 A/px raw tilts |
 | detection | `RADIUS`, `TOP_K`/`THRESHOLD`, 2D picks per series | keep 2D generous (top 1200/tilt); do not tighten to "clean" 2D picks |
 | frame | `check_picks.py` verdict + per-series medians | export only on FRAME OK |
-| selection | counts kept by each FOM / contrast cut (+ recall/precision with raw counts if a reference exists) | user chooses; never auto-select |
+| selection | counts kept by each FOM / contrast cut, gold removed (+ recall/precision with raw counts if a reference exists) | user chooses; never auto-select; gold dropped unless the sample has none |
 | alignment | per-series shift changes; refined-map comparison of both arms | keep unless the comparison favours JOLT's |
 
 ## General rules (symptom -> check)
