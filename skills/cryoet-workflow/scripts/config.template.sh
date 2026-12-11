@@ -18,6 +18,9 @@ SLURM_MEM_PER_GPU_GB="64"
 SLURM_NODE_MEM_GB=""              # RAM of one GPU node (RELION preread sizing); empty = this machine's RAM, with a warning
 SLURM_MAX_MEM_GB=""               # largest --mem to request; empty = SLURM_NODE_MEM_GB
 SLURM_EXTRA_ARGS=""               # anything else, e.g. "--exclude=node12"
+SLURM_TRANSFER_PARTITION=""       # bulk downloads (empiar-download); empty = SLURM_CPU_PARTITION. Many sites have a
+                                  # data-transfer partition with outside network access: use it if yours does
+SLURM_TRANSFER_ACCOUNT=""         # --account for transfer jobs, if different; empty = SLURM_ACCOUNT
 SCRATCH_ROOT="/tmp"               # node-local scratch for RELION/M (job-unique subdir + trap cleanup)
 SITE_NOTES_FILE=""                # optional markdown of site rules the agent must read (e.g. MOTD policy)
 
@@ -38,6 +41,7 @@ EXTRA_LD_LIBRARY_PATH=""          # appended after Warp activation (e.g. a CUDA 
 TORCH_CUDA_INDEX=""               # PyTorch wheel index for the TeamTomo installer; empty = let pip choose
 UV_BIN=""                         # uv binary for the TeamTomo installer; empty = `uv` on PATH
 TEAMTOMO_REPO_URL="https://github.com/jtcarrion/teamtomo-workflows"
+EMPIAR_CACHE_DIR=""               # optional cache of EMPIAR/EMDB API and FTP listing responses (empiar-download); empty = none
 CALC_LEVEL_REPO=""                # checkout of https://github.com/mariacarreira/calc_level_ChimeraX (optional)
 CHIMERAX_VERSION="1.8+"           # only written into figure headers
 

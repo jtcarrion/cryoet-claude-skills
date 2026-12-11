@@ -103,12 +103,19 @@ cryoet_gres() {
   echo "$f"
 }
 
-# cryoet_sbatch_args KIND NGPU [TIME] : prints sbatch options. KIND = gpu | cpu.
+# cryoet_sbatch_args KIND NGPU [TIME] : prints sbatch options. KIND = gpu | cpu | transfer.
+#   transfer = bulk downloads: SLURM_TRANSFER_PARTITION / SLURM_TRANSFER_ACCOUNT, falling back to the CPU partition and
+#   SLURM_ACCOUNT when empty; never a gres.
 cryoet_sbatch_args() {
-  local kind="$1" ngpu="${2:-0}" t="${3:-}" a=""
-  local part="$SLURM_GPU_PARTITION"; [ "$kind" = cpu ] && part="${SLURM_CPU_PARTITION:-$SLURM_GPU_PARTITION}"
+  local kind="$1" ngpu="${2:-0}" t="${3:-}" a="" acct="${SLURM_ACCOUNT:-}"
+  local part="$SLURM_GPU_PARTITION"
+  case "$kind" in
+    cpu) part="${SLURM_CPU_PARTITION:-$SLURM_GPU_PARTITION}" ;;
+    transfer) part="${SLURM_TRANSFER_PARTITION:-${SLURM_CPU_PARTITION:-$SLURM_GPU_PARTITION}}"
+              acct="${SLURM_TRANSFER_ACCOUNT:-$acct}"; ngpu=0 ;;
+  esac
   [ -n "$part" ] && a="$a --partition=$part"
-  [ -n "${SLURM_ACCOUNT:-}" ] && a="$a --account=$SLURM_ACCOUNT"
+  [ -n "$acct" ] && a="$a --account=$acct"
   [ -n "${SLURM_QOS:-}" ] && a="$a --qos=$SLURM_QOS"
   [ "$kind" = gpu ] && [ "$ngpu" -gt 0 ] && a="$a --gres=$(cryoet_gres "$ngpu")"
   [ -n "$t" ] && a="$a --time=$t"

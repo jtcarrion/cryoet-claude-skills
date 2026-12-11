@@ -9,6 +9,7 @@ Paths are absolute. Keys below are conventions, not enforced; add fields freely.
 | `dataset`, `acquisition.{angpix,kv,cs,amp,dose_per_tilt,tilt_axis}` | director init / warptools-preprocess | all | microscope + acquisition facts actually used (after any override, e.g. a corrected tilt axis) |
 | `stages.<skill>.status` | each stage | director | `planned` / `submitted` / `running` / `done` / `failed` |
 | `stages.<skill>.jobs` | each stage | director | Slurm job ids (or `local:<pid>`) |
+| `datasets.<key>` (e.g. `empiar10988`) | empiar-download | director intake, warptools-preprocess | `{source, inventory, manifest_tsv, selected_tsv, dest, bytes_expected, verified, ground_truth_dir, blind}` - what was downloaded and checked; `ground_truth_dir` (`<PROJECT>/ground_truth_BLIND/`) is NEVER an input to picking or refinement stages, only to scoring |
 | `stages.warptools-preprocess.warp_project` | warptools-preprocess | teamtomo, relion, m | the Warp processing dir (holds `warp_tiltseries/`, settings files) |
 | `stages.warptools-preprocess.arms` | warptools / teamtomo | relion, m | list of `{name, processing_dir, aligner}` alignment variants; `default_arm` |
 | `stages.warptools-preprocess.tomograms` | warptools / teamtomo | picking, figures | `{arm: {dir, angpix}}` |

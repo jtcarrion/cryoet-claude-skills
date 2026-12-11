@@ -18,6 +18,7 @@ Source: `python3 $S/detect_env.py --json`. Write with `python3 $S/setup_config.p
 | A4 | How do you request GPUs: `--gres=gpu:N` or `--gres=gpu:<type>:N`? | ask (sites differ; a wrong form can pend forever) | `SLURM_GPU_GRES_FMT`, `SLURM_GPU_TYPE` |
 | A5 | Max walltime and max GPUs per job you may use? Memory of one GPU node? | confirm: partition limits from `sinfo` | `SLURM_MAX_WALLTIME`, `SLURM_MAX_GPUS_PER_JOB`, `SLURM_NODE_MEM_GB` |
 | A6 | Node-local scratch for RELION/M (path, roughly how big)? | ask (default `/tmp`) | `SCRATCH_ROOT` |
+| A6b | Bulk downloads (EMPIAR): is there a data-transfer partition with outside network access, and does it need its own account? | confirm: a partition named like `*transfer*` from `sinfo`; empty = CPU partition | `SLURM_TRANSFER_PARTITION`, `SLURM_TRANSFER_ACCOUNT` |
 | A7 | Any site rules to respect (message of the day, login-node limits, quota file)? | ask; read what they point to | `SITE_NOTES_FILE` |
 | B1 | Python with numpy/scipy/mrcfile/matplotlib for helper scripts (exactly these four; the skills ship their own STAR reader, so no starfile/pandas) | auto: first env that imports them | `CRYOET_PYTHON` |
 | B2 | How is WarpTools 2.0 (incl. MTools/MCore) put on PATH here? (env script, `module:`, `conda:`) | confirm / ask | `WARP_ENV_SCRIPT` |
@@ -34,7 +35,7 @@ Source for D: `"$CRYOET_PYTHON" $S/_lib/inspect_mdoc.py --mdocs <dir> --frames <
 | id | question | how answered | used by |
 |---|---|---|---|
 | C1 | Where should the project live? (needs space: ~1-2x the raw data; not a small home quota) | ask | all |
-| C2 | Where are the raw data: movies/frames, MDOCs, gain reference? Or tilt-series stacks (+ .rawtlt)? | ask (then list the dirs to confirm counts) | warptools |
+| C2 | Where are the raw data: movies/frames, MDOCs, gain reference? Or tilt-series stacks (+ .rawtlt)? Or still on EMPIAR (give the id)? | ask (then list the dirs to confirm counts); an EMPIAR id -> empiar-download first | warptools, empiar-download |
 | C3 | Short dataset name (EMPIAR id or your own) | ask | all |
 | D1 | Pixel size (A/px, unbinned, as saved) | confirm: MDOC `PixelSpacing` | all |
 | D2 | Voltage, Cs, amplitude contrast | confirm: MDOC `Voltage`; Cs/AC usually ask (typical 300 kV, 2.7 mm, 0.07) | warptools, relion |

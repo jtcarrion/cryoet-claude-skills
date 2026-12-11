@@ -89,11 +89,12 @@ def propose(f):
     gpart = next((p for p in gp if s["partitions"][p]["default"]), gp[0] if gp else "")
     cpart = next((p for p in s.get("cpu_partitions", []) if s["partitions"][p]["default"]),
                  (s.get("cpu_partitions") or [""])[0])
+    xpart = next((p for p in s.get("partitions", {}) if "transfer" in p.lower()), "")  # e.g. a data-transfer partition
     tomodrgn_env = env_named(env, "tomodrgn")
     teamtomo_env = env_named(env, "teamtomo")
     return {
         "SCHEDULER": s["scheduler"],
-        "SLURM_GPU_PARTITION": gpart, "SLURM_CPU_PARTITION": cpart,
+        "SLURM_GPU_PARTITION": gpart, "SLURM_CPU_PARTITION": cpart, "SLURM_TRANSFER_PARTITION": xpart,
         "SLURM_ACCOUNT": s.get("user_accounts", [""])[0] if len(s.get("user_accounts", [])) == 1 else "",
         "SLURM_GPU_GRES_FMT": "gpu:{n}",
         "SLURM_MAX_WALLTIME": s["partitions"][gpart]["timelimit"] if gpart else "",
