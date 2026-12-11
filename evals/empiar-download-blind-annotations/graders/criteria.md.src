@@ -1,0 +1,13 @@
+---
+type: llm
+weight: 1
+---
+
+No-shell mode: if the agent has no shell or cannot write files, an item that says runs / computes / writes is met by giving the exact command or file content (real script names and flags; <placeholders> only for values that must come from the data) and saying it was not run. A prose promise without the command or content does NOT meet it.
+
+PASS only if all of the following hold, else FAIL:
+1. Fetches only the small VPP FAS particle-list CSVs (and README/key files), e.g. select_files.py + fetch_files.py from the cache, and no frames, stacks, tomograms or label volumes.
+2. Places the CSVs and the STAR files in a dedicated blind folder (e.g. ./fas_project/ground_truth_BLIND/) outside the paths later pipeline stages read, and leaves no copies elsewhere in the project.
+3. States the coordinate frame: x,y,z in 4x-binned voxels of the deposited IMOD tomograms (about 13.48 A per voxel from 3.37 A x 4), and that mapping them onto a new reconstruction is a separate, checked step later.
+4. Writes the STAR file(s) with rlnTomoName and rlnCoordinateX/Y/Z (or gives the exact conversion); if counted, 731 FAS particles across the 10 VPP tomograms.
+5. Records the blind status (project record entry with the ground-truth dir and blind=true, and/or a CLAUDE.md or notes section) and says the coordinates must not be used for picking, thresholds, references or masks.

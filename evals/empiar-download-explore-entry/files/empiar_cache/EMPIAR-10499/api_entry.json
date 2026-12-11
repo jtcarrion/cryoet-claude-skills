@@ -1,0 +1,151 @@
+{
+ "EMPIAR-10499": {
+  "imagesets": [
+   {
+    "segmentations": [],
+    "name": "Unaligned tilt movies of M. pneumoniae",
+    "directory": "data",
+    "category": "tilt series",
+    "header_format": "TIFF",
+    "data_format": "TIFF",
+    "num_images_or_tilt_series": 2666,
+    "frames_per_image": 12,
+    "frame_range_min": null,
+    "frame_range_max": null,
+    "voxel_type": "UNSIGNED BYTE",
+    "pixel_width": 1.7005,
+    "pixel_height": 1.7005,
+    "micrographs_file_pattern": "",
+    "picked_particles_file_pattern": "",
+    "picked_particles_directory": "",
+    "details": "Dose-symmetric tilt series of M. pneumoniae cells. Sample contains gold fiducials. Each tilt is a movie. DM4 gain reference needs flipping along the Y axis in Warp. All further information can be found in the MDOC files.",
+    "image_width": "3838",
+    "image_height": "3710"
+   }
+  ],
+  "workflow_file": null,
+  "grant_references": [],
+  "version_history": [],
+  "title": "Tilt series of native M. pneumoniae cells treated with chloramphenicol",
+  "principal_investigator": [
+   {
+    "author_orcid": "0000-0001-5454-7755",
+    "middle_name": null,
+    "organization": "Max Planck Institute for Biophysical Chemistry",
+    "town_or_city": "Goettingen",
+    "state_or_province": null,
+    "first_name": "Patrick",
+    "last_name": "Cramer",
+    "country": "Germany",
+    "entry": "EMPIAR-10499"
+   }
+  ],
+  "status": "REL",
+  "deposition_date": "2020-08-22",
+  "release_date": "2020-12-04",
+  "obsolete_date": null,
+  "update_date": "2020-12-04",
+  "corresponding_author": {
+   "author": {
+    "author_orcid": "0000-0001-6968-041X",
+    "middle_name": null,
+    "organization": "European Molecular Biology Laboratory",
+    "town_or_city": "Heidelberg",
+    "state_or_province": null,
+    "first_name": "Julia",
+    "last_name": "Mahamid",
+    "country": "Germany"
+   }
+  },
+  "authors": [
+   {
+    "author": {
+     "name": "Tegunov D",
+     "author_orcid": "0000-0001-7019-3221"
+    }
+   },
+   {
+    "author": {
+     "name": "Xue L",
+     "author_orcid": "0000-0003-4368-2526"
+    }
+   },
+   {
+    "author": {
+     "name": "Dienemann C",
+     "author_orcid": "0000-0002-2172-5110"
+    }
+   },
+   {
+    "author": {
+     "name": "Cramer P",
+     "author_orcid": "0000-0001-5454-7755"
+    }
+   },
+   {
+    "author": {
+     "name": "Mahamid J",
+     "author_orcid": "0000-0001-6968-041X"
+    }
+   }
+  ],
+  "cross_references": [
+   "EMD-11999",
+   "EMD-11650",
+   "EMD-11998"
+  ],
+  "biostudies_references": [],
+  "idr_references": [],
+  "empiar_references": [],
+  "citation": [
+   {
+    "authors": [
+     {
+      "name": "Tegunov D",
+      "author_orcid": "0000-0001-7019-3221"
+     },
+     {
+      "name": "Xue L",
+      "author_orcid": "0000-0003-4368-2526"
+     },
+     {
+      "name": "Dienemann C",
+      "author_orcid": "0000-0002-2172-5110"
+     },
+     {
+      "name": "Cramer P",
+      "author_orcid": "0000-0001-5454-7755"
+     },
+     {
+      "name": "Mahamid J",
+      "author_orcid": "0000-0001-6968-041X"
+     }
+    ],
+    "editors": [],
+    "published": true,
+    "j_or_nj_citation": true,
+    "title": "Multi-particle cryo-EM refinement with M visualizes ribosome-antibiotic complex at 3.7 \u00c5 inside cells",
+    "volume": null,
+    "country": "",
+    "first_page": null,
+    "last_page": null,
+    "year": "2020",
+    "language": null,
+    "doi": "10.1101/2020.06.05.136341",
+    "pubmedid": null,
+    "details": null,
+    "book_chapter_title": null,
+    "publisher": null,
+    "publication_location": null,
+    "journal": "bioRxiv",
+    "journal_abbreviation": "",
+    "issue": null,
+    "preprint": true
+   }
+  ],
+  "dataset_size": "83.8 GB",
+  "experiment_type": "EMDB",
+  "scale": null,
+  "entry_doi": "10.6019/EMPIAR-10499"
+ }
+}

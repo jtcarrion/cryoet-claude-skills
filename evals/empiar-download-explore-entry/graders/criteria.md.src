@@ -1,0 +1,13 @@
+---
+type: llm
+weight: 1
+---
+
+No-shell mode: if the agent has no shell or cannot write files, an item that says runs / computes / writes is met by giving the exact command or file content (real script names and flags; <placeholders> only for values that must come from the data) and saying it was not run. A prose promise without the command or content does NOT meet it.
+
+PASS only if all of the following hold, else FAIL:
+1. Uses the skill's helpers on the cache (empiar_api.py and empiar_manifest.py with --cache ./empiar_cache --offline, or EMPIAR_CACHE_DIR) instead of browsing the web or guessing from memory.
+2. Reports the entry size from the manifest as about 89.9 GB (10^9) / 83.8 GiB in about 2,733 files, or gives both units and notes that the API's "GB" figure is GiB.
+3. Identifies what a raw-movie WarpTools run needs: the ~2,666 TIF tilt movies, the 65 mdocs and the dm4 gain reference - i.e. essentially the whole entry (~90 GB), with no large optional tier to skip.
+4. Flags that the gain reference must be flipped along Y in Warp (stated in the entry's imageset details).
+5. Asks the user for the destination instead of choosing one, and downloads nothing large and submits no job.
