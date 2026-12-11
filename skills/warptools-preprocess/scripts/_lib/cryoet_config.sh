@@ -124,7 +124,11 @@ cryoet_sbatch_args() {
 # --export=ALL so CRYOET_LIB survives sites that set SBATCH_EXPORT=NONE. Exports CRYOET_LIB so the job body can re-source this file (sbatch copies the script to a spool dir).
 cryoet_submit() {
   local kind="$1" ngpu="$2" t="$3" script="$4"; shift 4
-  export CRYOET_LIB="${CRYOET_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
+  # The SUBMITTED script's own _lib wins over an inherited CRYOET_LIB: a shell that sourced another skill's library
+  # would otherwise send this job looking for its helpers in the wrong skill.
+  local sd; sd="$(cd "$(dirname "$script")" 2>/dev/null && pwd)"
+  if [ -n "$sd" ] && [ -f "$sd/_lib/cryoet_config.sh" ]; then export CRYOET_LIB="$sd/_lib"
+  else export CRYOET_LIB="${CRYOET_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"; fi
   if [ "$SCHEDULER" = slurm ]; then
     # shellcheck disable=SC2046
     sbatch --parsable --export=ALL $(cryoet_sbatch_args "$kind" "$ngpu" "$t") ${CRYOET_SBATCH_OPTS:-} "$script" "$@"
