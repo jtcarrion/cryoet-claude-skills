@@ -163,7 +163,7 @@ what each cut keeps (raw counts), the frame-test verdict, and the next stage.
 | detection | `RADIUS`, `TOP_K`/`THRESHOLD`, 2D picks per series | keep 2D generous (top 1200/tilt); do not tighten to "clean" 2D picks |
 | frame | `check_picks.py` verdict + per-series medians | export only on FRAME OK |
 | selection | counts kept by each FOM / contrast cut, gold removed (+ recall/precision with raw counts if a reference exists) | user chooses; never auto-select; gold dropped unless the sample has none |
-| alignment | per-series shift changes; refined-map comparison of both arms | keep unless the comparison favours JOLT's |
+| alignment | per-series shift changes; refined-map comparison of both arms | keep unless the comparison favors JOLT's |
 
 ## General rules (symptom -> check)
 
@@ -183,9 +183,9 @@ what each cut keeps (raw counts), the frame-test verdict, and the next stage.
   named tilts; `--iter 3` helps on badly aligned series, `FREEZE=1` keeps the input alignment.
 - **FOM vs contrast.** On crowded in-cell data a FOM cut may not track particle quality; local density contrast
   usually does. Compare what each cut keeps before choosing (`references/lessons.md`).
-- **Report raw counts** with every recall/precision (matched / labelled, number of picks, shifted control, beyond
+- **Report raw counts** with every recall/precision (matched / labeled, number of picks, shifted control, beyond
   chance). Recall against a published subset is a lower bound on precision; the refined map decides.
-- **Topaz domain.** Raw, unaligned tilts at the weights' pixel size, GMM-normalised by JOLT; no denoising; seeded.
+- **Topaz domain.** Raw, unaligned tilts at the weights' pixel size, GMM-normalized by JOLT; no denoising; seeded.
   A CPU-only Topaz env is ~10x slower (detect log says "Falling back to CPU").
 - **Disk**: detect keeps no preprocessed tilts unless `KEEP_TILTS=1`; scratch goes to `SCRATCH_ROOT` and is removed.
 - **Rows of the refined `.xf` follow the stack order** in released JOLT; check first/last `.tlt` lines against the

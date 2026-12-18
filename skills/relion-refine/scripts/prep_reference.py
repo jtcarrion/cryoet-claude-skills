@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Put a reference map and a solvent mask on EXACTLY the export grid (pixel size + box), centred, for relion_refine.
+"""Put a reference map and a solvent mask on EXACTLY the export grid (pixel size + box), centered, for relion_refine.
 
   "$CRYOET_PYTHON" prep_reference.py --ref map.mrc --angpix 2.25 --box 208 --lowpass 40 --out ref_2p25A_box208_lp40.mrc
   "$CRYOET_PYTHON" prep_reference.py --mask mask.mrc --angpix 2.25 --box 208 --out mask_2p25A_box208.mrc [--mask-volume-check 3.0e6]
@@ -7,7 +7,7 @@
             e.g. RELION writes 2.2526 for 2.25)
 
 Why: a reference/mask on a different grid is silently misinterpreted. Resampling is real-space (scipy
-map_coordinates, cubic for maps / linear for masks) about the box centre. Masks are clamped to [0,1] and their stats
+map_coordinates, cubic for maps / linear for masks) about the box center. Masks are clamped to [0,1] and their stats
 recomputed from the ARRAY (Fourier rescaling rings: values -0.01..1.025 made relion_postprocess abort, and the header
 min/max lied). Reports the mask's enclosed volume: size masks by VOLUME, not diameter (a sphere "a bit larger than
 the particle" can enclose several times the molecule, and an oversized mask stops the refine from converging).

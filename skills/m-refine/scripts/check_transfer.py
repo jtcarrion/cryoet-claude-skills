@@ -8,7 +8,7 @@ audit fails, so a false audit alarm never hides whether iteration 0 is valid. nu
 
 1. Positions: every M particle (_wrpCoordinateX1/Y1/Z1, Angstrom) must sit within --tol-pos (0.5 A) of a RELION
    particle of the same tilt series at  coord * _rlnImagePixelSize - _rlnOrigin*Angst  (both directions, nearest
-   neighbour per series), and the counts must agree. Symptom of a failure: origins not applied, wrong pixel size in
+   neighbor per series), and the counts must agree. Symptom of a failure: origins not applied, wrong pixel size in
    the coordinates, series names that do not map, or a stale particle table. (An M table given as --particles,
    i.e. with _wrpCoordinateX1, is compared as is.)
 2. Resolution: the iter0 row of --csv (written by m_status.py --save-round iter0 --mask ...) must have

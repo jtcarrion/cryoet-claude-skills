@@ -162,7 +162,7 @@ for alignment/CTF/reconstruct), then read the step's own check block at the end 
 Pending with "ReqNodeNotAvail, Reserved for maintenance" = the time limit runs into a maintenance window: lower it
 (`scontrol update JobId=<id> TimeLimit=03:50:00` on pending jobs, or `submit_chain.sh --time`). A failed step: read
 `logs/<step>_<id>.err` and `<processing>/logs/`; resubmitting resumes (Warp steps skip finished items). Every step exits
-with WarpTools' own rc, so an `afterok` chain stops at the failure. Ask before cancelling a job the user started.
+with WarpTools' own rc, so an `afterok` chain stops at the failure. Ask before canceling a job the user started.
 "Another manager is already using queue dir" = a stale manager: the templates use job-unique `--task_dir`.
 `CUFFT_ALLOC_FAILED` = GPU out of memory (shared GPU or too many workers).
 

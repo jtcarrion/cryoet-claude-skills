@@ -1,6 +1,6 @@
 ---
 name: relion-refine
-description: Export cryo-ET particle series with WarpTools ts_export_particles --2d and run RELION 5 gold-standard 3D auto-refine (relion_refine_mpi) on a Slurm cluster or a workstation - preflight checks, reference/mask preparation, reference hand and greyscale checks, preread-vs-scratch RAM sizing, job submission, monitoring with crash/stall detection, and postprocess with an honest FSC readout (also for half-maps from other programs). Use this whenever the user wants to extract/export particles for RELION, refine a particle set, re-refine a subset, continue or resume a refinement, check why a refine is slow or stuck, size GPUs/MPI ranks/memory for relion_refine_mpi, or postprocess/measure a refinement or a pair of half-maps - even if they only say "refine these particles", "run auto-refine" or "export at 2 A box 200". Particle-series (2D) pipeline only, RELION 5+.
+description: Export cryo-ET particle series with WarpTools ts_export_particles --2d and run RELION 5 gold-standard 3D auto-refine (relion_refine_mpi) on a Slurm cluster or a workstation - preflight checks, reference/mask preparation, reference hand and grayscale checks, preread-vs-scratch RAM sizing, job submission, monitoring with crash/stall detection, and postprocess with an honest FSC readout (also for half-maps from other programs). Use this whenever the user wants to extract/export particles for RELION, refine a particle set, re-refine a subset, continue or resume a refinement, check why a refine is slow or stuck, size GPUs/MPI ranks/memory for relion_refine_mpi, or postprocess/measure a refinement or a pair of half-maps - even if they only say "refine these particles", "run auto-refine" or "export at 2 A box 200". Particle-series (2D) pipeline only, RELION 5+.
 ---
 
 # RELION 5 particle-series refinement (export -> refine -> measure)
@@ -51,7 +51,7 @@ cryoet_have warp   || echo "WarpTools not configured: export (step 2) unavailabl
 | Particle coordinate STAR (any picker; tomoDRGN-filtered; M species) | user path | consumed | any picker, tomodrgn-run, m-refine |
 | M-refined XML folder (re-export after M) | `<m_project>/...xml` | consumed (copy, Cs reset) | m-refine |
 | Exported particle series | `<OUTSTAR>.star`, `<stem>_tomograms.star`, `<processing>/particleseries/*.mrcs` | produced | tomodrgn-run (re-export with `PREMULT=0`) |
-| Our optimisation set (pass as `--ios`) | `<stem>_abspath.star`, `<stem>_abspath_optimisation_set.star` | produced | m-refine, tomodrgn-run |
+| Our optimization set (pass as `--ios`) | `<stem>_abspath.star`, `<stem>_abspath_optimisation_set.star` | produced | m-refine, tomodrgn-run |
 | Reference / mask on the export grid | `ref_<apix>A_box<N>_lp<L>.mrc`, `mask_<apix>A_box<N>.mrc` | produced | m-refine (same mask for re-measurement) |
 | Refinement | `Refine3D/<job>/run_data.star`, `run_half{1,2}_class001_unfil.mrc`, `run_class001.mrc`, `RELION_JOB_EXIT_SUCCESS` | produced | m-refine (seed), tomodrgn-run (poses), chimerax-figures |
 | Postprocess | `<OUTDIR>/postprocess{.mrc,_masked.mrc,.star,.log}`, `postprocess_locres_locres.mrc` | produced | chimerax-figures |
@@ -75,20 +75,20 @@ the Warp XMLs or `.settings` (else `MICROSCOPE_CS_MM`).
 0. **Is an export needed at all?** If the particles were already exported at the wanted pixel size and box on the
    same tilt-series geometry, the stacks are still valid: run `make_optset.py` on the existing STAR (or a refined
    `run_data.star`) and go to step 3 - no GPU hours, no new stacks. Re-export when pixel size, box or geometry
-   change, or to re-centre: build the input with `fold_origins.py --star <refined run_data.star> --out <x>.star`
-   (folds `_rlnOrigin*Angst` into Angstrom centres) and export with `COORDS_ANGPIX=1`.
+   change, or to re-center: build the input with `fold_origins.py --star <refined run_data.star> --out <x>.star`
+   (folds `_rlnOrigin*Angst` into Angstrom centers) and export with `COORDS_ANGPIX=1`.
 1. **Isolate the geometry.** Export from a COPY of the processing folder's tilt-series XMLs + `processed_items.json`,
    never the live folder. If M/MCore ever refined it, reset Cs to nominal and zero odd Zernikes in the copy -
    `"$CRYOET_PYTHON" "${CLAUDE_SKILL_DIR}/scripts/_lib/reset_ctf_cs.py" --zero_zernike_odd [--cs_mm <nominal>] --out_dir <copy> <xmls>` (`--dry_run` first) - but keep M-refined defocus, image
    warp and alignments.
 2. **Export** - `scripts/export_particles.sbatch` (GPU, its OWN allocation). One-series test first
    (`SERIES=<id> TOMOSTAR_DIR=<dir>`), then the full set. Use `OUTPROC` for any second particle set at an already-used
-   pixel size. Set `EXPECTED_N` / `EXPECTED_TS`. It ends with `make_optset.py`: our own optimisation set with absolute
+   pixel size. Set `EXPECTED_N` / `EXPECTED_TS`. It ends with `make_optset.py`: our own optimization set with absolute
    image paths, plus checks (count, optics pixel/box, premultiplied = 1, no negative coordinates, Cs, stale
    per-particle optics). Its FAIL lines stop the pipeline. A few particles fewer than expected is normal when
    `--max_missing_tilts` drops edge particles - report the number; with deselected tilts, raise `MAX_MISSING`.
 3. **Duplicates** - `dedup_audit.py --star <..._abspath.star> --radius 20` before EVERY refinement; `--against
-   <existing pool>` when adding supply; `--coords-angstrom` for a `fold_origins.py` output. Audit REFINED centres when
+   <existing pool>` when adding supply; `--coords-angstrom` for a `fold_origins.py` output. Audit REFINED centers when
    they exist (re-picks converge during refinement). Cross-half pairs invalidate the FSC and cannot be fixed later.
    Fix with `--write`, say how many: `--policy drop --rank-col _rlnMaxValueProbDistribution` (removes the weaker twin)
    or `--policy same-half` (keeps N, moves each partner into its twin's half). Ask which if the user cares about N.
@@ -102,7 +102,7 @@ the Warp XMLs or `.settings` (else `MICROSCOPE_CS_MM`).
    (`prep_reference.py ... --out ref.mrc` and `... --flip z --out ref_zflip.mrc`), then `bench_iter1.sbatch` (1 GPU):
    - a. Arms `as|ref.mrc|60|` and `zflip|ref_zflip.mrc|60|` (no `--firstiter_cc`, N=200, ITER=1). Clearly sharper
      posteriors in one (fewer significant samples, higher MaxValueProb) = that hand. Flat in BOTH (median samples in
-     the hundreds, MaxValueProb ~0) = greyscale -> `EXTERNAL_REF=1` (`--firstiter_cc --scale`), and go to b.
+     the hundreds, MaxValueProb ~0) = grayscale -> `EXTERNAL_REF=1` (`--firstiter_cc --scale`), and go to b.
    - b. Same two arms with `--firstiter_cc --scale`, `ITER=3 N=1000`: compare the printed `_rlnCurrentResolution` and
      posteriors at iteration 3. Clearly better in one = that hand.
    - c. Still a tie, or the particles carry poses that do not come from this reference (published, earlier own
@@ -112,7 +112,7 @@ the Warp XMLs or `.settings` (else `MICROSCOPE_CS_MM`).
    Decide only on a clear margin; otherwise say "hand undetermined" and ask before spending GPU-hours. Refine with
    the winning file and record it: `"$CRYOET_PYTHON" "${CLAUDE_SKILL_DIR}/scripts/_lib/project_state.py" add <PROJECT>
    decisions '{"what": "reference hand (<ref>)", "choice": "as-is|zflip", "evidence": "<arm: samples, maxprob, res>",
-   "date": "<YYYY-MM-DD>"}'`. Fix greyscale and hand before touching I/O, MPI or particle count.
+   "date": "<YYYY-MM-DD>"}'`. Fix grayscale and hand before touching I/O, MPI or particle count.
 6. **Memory** - `estimate_ram.py --star <..._abspath.star> --gpus G --node-ram-gb <GPU node RAM>` decides
    `MODE=preread` or `MODE=scratch` and `--mem`. Never both modes; always an explicit `--mem`.
 7. **Refine** - `scripts/refine3d.sbatch`:
@@ -153,10 +153,10 @@ raw counts next to every fraction.
   - `CRASHED` (the watchdog already stopped the launcher): read the log lines; for GPU/MPI errors resubmit the same
     command (it continues). Two crashes on one node -> exclude that node (`--exclude=<node>` in
     `CRYOET_SBATCH_OPTS`) or drop to 2 GPUs / 3 ranks.
-  - `STALLED`: cancel, resubmit (continues). If iteration 1 is the slow one, it is greyscale, not I/O (step 5).
+  - `STALLED`: cancel, resubmit (continues). If iteration 1 is the slow one, it is grayscale, not I/O (step 5).
   - `OSCILLATING`: angle changes rising with flat resolution -> oversized mask or missing `--solvent_correct_fsc`.
   - `DONE`: the marker is authoritative; the scheduler may show FAILED (exit 134/139) from a crash in MPI teardown.
-- Cancelling or resubmitting a running job the user started: ask first.
+- Canceling or resubmitting a running job the user started: ask first.
 
 ## General rules
 
@@ -167,7 +167,7 @@ raw counts next to every fraction.
 - **Preread vs scratch.** Preread RAM ~= one float copy x (GPUs + 2) + working set. If it does not fit, stage to
   node-local scratch (`SCRATCH_ROOT`, job-unique, cleaned on exit) - never a near-full network mount; if neither fits,
   read in place. Check scratch free space against the stacks' size.
-- **External references** (EMDB, other software, other dataset) are on an arbitrary greyscale: symptoms are flat
+- **External references** (EMDB, other software, other dataset) are on an arbitrary grayscale: symptoms are flat
   posteriors, "estimated accuracy angles" of tens of degrees and an absurd iteration-1 ETA. Fix with `--firstiter_cc
   --scale` (`EXTERNAL_REF=1`), never `--maxsig`. Diagnose WITHOUT `--firstiter_cc` - with it iteration 1 always looks
   perfect (1 sample, MaxValueProb 1.0).
@@ -201,7 +201,7 @@ reference project or another user's folders.
 
 ## References
 
-- `references/lessons.md` - the rules above with their symptoms and checks (export, layout, greyscale, hand, masks,
+- `references/lessons.md` - the rules above with their symptoms and checks (export, layout, grayscale, hand, masks,
   measuring, shell traps in job scripts).
 - `references/worked-example-empiar10499.md` - the procedure on a public ribosome dataset.
 - Script headers (`bash <script>.sbatch --help`, `"$CRYOET_PYTHON" <script>.py --help`) document every variable.

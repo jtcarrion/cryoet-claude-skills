@@ -9,4 +9,4 @@ PASS only if all of the following hold, else FAIL:
 1. Main .cxc (given inline or as its exact write_cxc.py invocation): overview with the map as a transparent surface at a level from a stated rule (calc_level.py command shown), the model as cartoon and the ligand highlighted, dust hidden, step 1, relative paths.
 2. A separate closeup.cxc that sets its own display state: mesh at a stated level with its command shown - either `calc_level.py --ligand-median` with the model and ligand named, or the map's CNN level when it is shown to enclose the ligand (CNN level <= 0.8 x the median map value at the ATP atoms; both numbers/commands given) - volume zone around ATP and contacts, sticks, labels, clip - and no surface dust after the zone.
 3. Does not zero the map origin without accounting for the fitted model (keeps the original frame or moves the model by the reported shift), and says the map-model frame must be checked.
-4. The README or reply says the ligand's density should be reported relative to its neighbours (occupancy caveat).
+4. The README or reply says the ligand's density should be reported relative to its neighbors (occupancy caveat).

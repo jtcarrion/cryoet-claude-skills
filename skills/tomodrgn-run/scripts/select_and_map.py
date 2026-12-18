@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turn the USER's class choice into particle sets: the tomoDRGN-input STAR subset, and the same particles in any
 other RELION/Warp STAR (e.g. a finer-sampled, premultiplied export for refinement) - joined on (tomogram name,
-centre in Angstrom), never on _rlnTomoParticleName (renumbered on every export, so a name join can look perfect per
+center in Angstrom), never on _rlnTomoParticleName (renumbered on every export, so a name join can look perfect per
 tilt series while matching the wrong particles).
 
   select_and_map.py --analyze <workdir>/analyze.<E>_k<k> --classes 3,7,12-19 --tomodrgn-star <star>
@@ -11,11 +11,11 @@ tilt series while matching the wrong particles).
 --tomodrgn-star: the STAR whose particle order labels.pkl follows. Prefer the <workdir>/*_tomodrgn_preprocessed.star
   that train_vae writes (it reflects any filtering train_vae applied); the prep output <stem>_tomodrgn.star is the
   same when nothing was filtered. Lengths are asserted.
-Centre in A = coordinate x pixel size - _rlnOrigin*Angst. Pixel size per STAR: _rlnImagePixelSize of the particle's
+Center in A = coordinate x pixel size - _rlnOrigin*Angst. Pixel size per STAR: _rlnImagePixelSize of the particle's
   optics group if there is a data_optics block, else --coords-angpix (Warp per-series coordinate STARs use the
   --coords_angpix units of ts_export_particles). Tomogram key: _rlnTomoName, else _rlnMicrographName without
   extension (Warp per-series STARs).
-Uniqueness: a target particle can be the nearest neighbour of several kept particles (duplicates/re-picks, or a
+Uniqueness: a target particle can be the nearest neighbor of several kept particles (duplicates/re-picks, or a
   tolerance that is too loose). Such many-to-one matches inflate the apparent coverage, so they are counted and
   reported; --on-duplicate fail (default) stops without writing that target, warn writes it and prints the count.
 Unmatched kept particles are reported, not guessed (> 0.5% unmatched usually means a units/frame problem).
@@ -56,7 +56,7 @@ def kmeans_dir(analyze):
     return os.path.dirname(ks[0])
 
 
-def centres(B, coords_angpix, label):
+def centers(B, coords_angpix, label):
     P = starlite.particles(B)
     if "data_optics" in B and "_rlnImagePixelSize" in B["data_optics"].cols and "_rlnOpticsGroup" in P.cols:
         O = B["data_optics"]
@@ -86,7 +86,7 @@ def main():
     ap.add_argument("--tomodrgn-star", required=True)
     ap.add_argument("--map-to", nargs="*", default=[])
     ap.add_argument("--coords-angpix", type=float, help="pixel size of coordinates in STARs without data_optics")
-    ap.add_argument("--tol-A", type=float, default=2.0, help="max centre distance for a match (A)")
+    ap.add_argument("--tol-A", type=float, default=2.0, help="max center distance for a match (A)")
     ap.add_argument("--on-duplicate", choices=["fail", "warn"], default="fail",
                     help="many-to-one matches into a --map-to STAR: fail (default) or warn")
     ap.add_argument("--out-stem", required=True)
@@ -98,7 +98,7 @@ def main():
     if bad:
         sys.exit("FAIL classes %s not in this analysis (labels 0..%d)" % (bad, labels.max()))
     B = starlite.read(a.tomodrgn_star)
-    P, tomo, xyz = centres(B, a.coords_angpix, a.tomodrgn_star)
+    P, tomo, xyz = centers(B, a.coords_angpix, a.tomodrgn_star)
     if len(labels) != len(P.rows):
         sys.exit("FAIL labels.pkl has %d entries but %s has %d particles (wrong STAR, or train_vae filtered "
                  "particles - use <workdir>/*_tomodrgn_preprocessed.star)" % (len(labels), a.tomodrgn_star, len(P.rows)))
@@ -114,7 +114,7 @@ def main():
     rc = 0
     for other in a.map_to:
         B2 = starlite.read(other)
-        P2, t2, x2 = centres(B2, a.coords_angpix, other)
+        P2, t2, x2 = centers(B2, a.coords_angpix, other)
         hits = np.zeros(len(P2.rows), int)
         unmatched = 0
         for t in np.unique(kt):

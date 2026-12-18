@@ -4,7 +4,7 @@ Public data: EMPIAR-10499 tilt series (65 series, 41 tilts, dose-symmetric +/-60
 EMD-11650; published particle set EMPIAR-11843. Outline of one run, light on numbers.
 
 - **Upstream.** WarpTools fiducial alignment, RELION 5 refinement of a picked ribosome set, origins folded into the
-  centres, particles with negative coordinates dropped (an earlier attempt failed on them).
+  centers, particles with negative coordinates dropped (an earlier attempt failed on them).
 - **Export for tomoDRGN.** `ts_export_particles --2d --dont_premultiply` at 6 A/px, box 96 (~30k particles).
   A separate finer, premultiplied export served refinement; selections were mapped onto it by coordinates.
 - **Polarity.** Measured on the export: this dataset trained with `--uninvert-data`. Another Warp build / dataset

@@ -45,7 +45,7 @@ Trilinear resampling low-passes the map (visibly softer fine detail). Instead:
      write that matrix into the spec and skip step 3's docking input;
    - a transform deposited with the maps or produced by another program, converted to the format below.
    `place_matrix.py` expects JSON `{"A": 3x3, "b_A": [3]}` with `x_ref = A . x_mov + b`, physical Å, coordinates
-   centred on each box (centre = n x pixel / 2), numpy (z, y, x) order; `det(A) = -1` when the hands differ.
+   centered on each box (center = n x pixel / 2), numpy (z, y, x) order; `det(A) = -1` when the hands differ.
 3. `"$CRYOET_PYTHON" scripts/place_matrix.py --ref ref.mrc --mov mov.mrc --dock dock.json --ref-mask ref_mask.mrc
    --also mov_locres.mrc mov_mask.mrc --shift-x <x_step> --outdir bundle/maps` - flips by array reversal along **z**
    (numpy axis 0), converts to a proper ChimeraX rotation, and writes nothing unless det = +1, orthonormal, and the
@@ -64,7 +64,7 @@ All bundled maps need origin 0 for this matrix (`scripts/set_origin.py`).
 1. A sharpened map vs a denoised map that had also been trilinear-resampled: looked like a quality gap, was processing.
 2. FSC curves vanished: RELION `_rlnResolution` is spatial frequency (1/Å), not Å.
 3. Docking direction inverted on the first try - caught only by the correlation gate. Always gate.
-4. Filler values in local-resolution maps -> hard edges, level-dependent colours.
-5. `tile` + hidden local-resolution maps -> stuck colours.
+4. Filler values in local-resolution maps -> hard edges, level-dependent colors.
+5. `tile` + hidden local-resolution maps -> stuck colors.
 6. A fixed cc >= 0.90 gate rejected a correct placement of a mirrored external map at different resolution; gate on
    the margin over controls at a common low-pass instead.

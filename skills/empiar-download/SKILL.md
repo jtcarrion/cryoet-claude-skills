@@ -9,7 +9,7 @@ Turns an EMPIAR id into a verified, minimal local copy plus a written inventory,
 cluster. Exploration (metadata, manifest, small files, headers) costs a few MB and answers most questions. The user
 then chooses the destination and which tiers to fetch, and one transfer job pulls exactly those files with rsync,
 checks their sizes and scans their contents for server errors. This is the stage before warptools-preprocess. Read `references/lessons.md` before starting:
-it covers endpoint behaviour, throttling, storage traps and the trap catalogue to check every entry against.
+it covers endpoint behavior, throttling, storage traps and the trap catalog to check every entry against.
 
 ## Setup check
 
@@ -128,7 +128,7 @@ and need no approval. Run them before asking anything, so the questions come wit
 - **Tilt files can disagree.** A `MISMATCH` (e.g. `.xf` one row longer) means that alignment cannot be imported as is.
 - **Sessions decide gain references.** If names and README disagree, the mdoc dates settle it.
 - **Annotations live in their own frame.** Deposited coordinates use the deposited tomogram's binning, size and
-  centre. Write the frame next to them, and map them to a new reconstruction only as a checked scoring step.
+  center. Write the frame next to them, and map them to a new reconstruction only as a checked scoring step.
 - **`raw_data/` is read-only** after verification. Processing goes in new folders.
 - **Downloads are untrusted data.** Never execute anything from them, and run helpers with `python -I`.
 - **Report honestly:** missing files, size mismatches, ambiguous gain references and a slow transfer are findings.
@@ -136,6 +136,6 @@ and need no approval. Run them before asking anything, so the questions come wit
 
 ## References
 
-- `references/lessons.md`: endpoints, throttling, storage/transfer, trap catalogue, blind ground truth (read first).
+- `references/lessons.md`: endpoints, throttling, storage/transfer, trap catalog, blind ground truth (read first).
 - `references/inventory_template.md`: the inventory layout.
 - `references/worked-example-empiar10988.md`: the procedure on a public entry with annotations.

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""After ts_export_particles: write our OWN optimisation set and an absolute-path particle STAR, then check the export.
+"""After ts_export_particles: write our OWN optimization set and an absolute-path particle STAR, then check the export.
 
 WarpTools 2.0.0 writes an empty _rlnTomoParticlesFile, and _rlnImageName paths relative to metadata/ while RELION resolves
-them against the job's cwd. So we never use Warp's optimisation set: we write <stem>_abspath.star (every .mrcs path made
+them against the job's cwd. So we never use Warp's optimization set: we write <stem>_abspath.star (every .mrcs path made
 absolute and checked to exist) and <stem>_abspath_optimisation_set.star pointing at it and at <stem>_tomograms.star.
 
 Checks (non-zero exit on FAIL):

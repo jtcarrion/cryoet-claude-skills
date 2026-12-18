@@ -9,7 +9,7 @@ Per iteration: finish time, minutes since previous, _rlnCurrentResolution (half1
 offsets, converged flag. Then: posteriors of the newest data STAR (median MaxValueProb / NrOfSignificantSamples),
 fatal patterns in the job's logs, the success marker, final particle count vs input, and Slurm state.
 Verdicts it prints and what they mean:
-  FLAT POSTERIORS  median significant samples > 200 or maxprob < 0.02 at iteration 1 -> greyscale/reference problem
+  FLAT POSTERIORS  median significant samples > 200 or maxprob < 0.02 at iteration 1 -> grayscale/reference problem
                    (--firstiter_cc), not I/O
   OSCILLATING      changes in orientations went UP twice in the last 4 iterations while resolution is flat ->
                    oversized mask or missing --solvent_correct_fsc
@@ -80,10 +80,10 @@ def main():
         r = posteriors(a.posteriors, a.label)
         if r and r[0] <= 1 and r[1] >= 0.999:
             print(f"{a.label} VERDICT: CC MODE - every particle has 1 significant sample and MaxValueProb 1.0: this iteration "
-                  "ran with --firstiter_cc (hard assignments), so posteriors say NOTHING about the reference. Judge greyscale "
+                  "ran with --firstiter_cc (hard assignments), so posteriors say NOTHING about the reference. Judge grayscale "
                   "with a benchmark arm WITHOUT --firstiter_cc, or judge the refine from iteration 2.")
         elif r and (r[0] > 200 or r[1] < 0.02):
-            print(f"{a.label} VERDICT: FLAT POSTERIORS -> reference greyscale/hand problem; try --firstiter_cc or an own-data reference")
+            print(f"{a.label} VERDICT: FLAT POSTERIORS -> reference grayscale/hand problem; try --firstiter_cc or an own-data reference")
         return
     d = a.jobdir; rows = []
     for opt in sorted(glob.glob(os.path.join(d, "run_it[0-9][0-9][0-9]_optimiser.star"))):
@@ -120,7 +120,7 @@ def main():
             verdicts.append("CC MODE posteriors (1 sample, MaxValueProb 1.0) in the newest iteration: --firstiter_cc hard "
                             "assignments are not diagnostic - read posteriors from iteration 2 on")
         elif r and len(datas) <= 2 and (r[0] > 200 or r[1] < 0.02):
-            verdicts.append("FLAT POSTERIORS at the start -> reference greyscale/hand problem (--firstiter_cc), not I/O")
+            verdicts.append("FLAT POSTERIORS at the start -> reference grayscale/hand problem (--firstiter_cc), not I/O")
     logs = [p for p in glob.glob(os.path.join(d, "*.log")) + glob.glob(os.path.join(d, "*.out")) + glob.glob(os.path.join(d, "*.err"))]
     for lp in logs:
         try:

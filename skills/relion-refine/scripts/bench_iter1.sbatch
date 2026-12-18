@@ -7,7 +7,7 @@
 # =============================================================================
 # bench_iter1.sbatch - 200-particle, ONE-iteration smoke test BEFORE any full refine.
 #
-# A greyscale mismatch between reference and particles does not error: posteriors go flat, nearly every coarse pose
+# A grayscale mismatch between reference and particles does not error: posteriors go flat, nearly every coarse pose
 # goes into the fine pass, and iteration 1 takes days instead of hours. This finishes in minutes and tells you before
 # you burn the GPUs.
 #   healthy: median _rlnNrOfSignificantSamples ~1-15, mean _rlnMaxValueProbDistribution ~0.3+
@@ -18,14 +18,14 @@
 #   An arm WITH --firstiter_cc only tells you the run's iteration-1 cost, not whether the reference is right.
 #   HAND check: run two arms, the reference and its mirror (prep_reference.py --flip z), both WITHOUT --firstiter_cc;
 #   the correct hand gives clearly sharper posteriors (fewer significant samples, higher MaxValueProb).
-#   If BOTH hands are flat without the flag (greyscale needs --firstiter_cc), iteration 1 cannot tell the hands apart:
+#   If BOTH hands are flat without the flag (grayscale needs --firstiter_cc), iteration 1 cannot tell the hands apart:
 #   rerun both hands WITH "--firstiter_cc --scale" and ITER=3 (N=500-1000); compare the last iteration's
 #   _rlnCurrentResolution (printed) and posteriors. Clearly better resolution / sharper posteriors = right hand.
 #
 #   source "${CLAUDE_SKILL_DIR}/scripts/_lib/cryoet_config.sh"
 #   CRYOET_SBATCH_OPTS="--chdir=<PROJECT> -o <LOG>/bench_%j.out" IOS=<..._abspath_optimisation_set.star> OUTROOT=<dir> \
 #     cryoet_submit gpu 1 01:30:00 "${CLAUDE_SKILL_DIR}/scripts/bench_iter1.sbatch" "TAG|REF|INI_HIGH|EXTRA FLAGS" ["TAG2|..."]
-# Env: IOS (required; the _abspath optimisation set from make_optset.py - Warp's own set may have an empty
+# Env: IOS (required; the _abspath optimization set from make_optset.py - Warp's own set may have an empty
 #      _rlnTomoParticlesFile), OUTROOT (required, e.g. Refine3D/bench), N (default 200), DIAM (particle diameter A,
 #      required), HEALPIX (2), OFFRANGE / OFFSTEP (pixels of the export, default 6 / 2), ITER (iterations, default 1;
 #      3 for the --firstiter_cc hand test).
@@ -53,7 +53,7 @@ sys.path.insert(0, lib); import starlite
 kv = {l.split()[0]: (l.split() + [""])[1] for l in open(ios) if l.startswith("_rln")}
 pf = kv.get("_rlnTomoParticlesFile", "")
 if not pf or not os.path.exists(pf):
-    sys.exit("ERROR: _rlnTomoParticlesFile in %s is empty or missing (%r) - pass the _abspath optimisation set "
+    sys.exit("ERROR: _rlnTomoParticlesFile in %s is empty or missing (%r) - pass the _abspath optimization set "
              "from make_optset.py" % (ios, pf))
 B = starlite.read(pf); P = starlite.particles(B)
 random.seed(1); P.rows = random.sample(P.rows, min(n, len(P.rows)))

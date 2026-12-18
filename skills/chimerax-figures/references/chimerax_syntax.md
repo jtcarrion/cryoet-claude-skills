@@ -15,9 +15,9 @@ the user's version, `usage <command>` inside ChimeraX shows that version's optio
 | flip | `volume flip #1 [axis x\|y\|z]` | default axis z; reverses data planes (no interpolation), new map |
 | map zone | `volume zone #!1 nearAtoms <atoms> range R [newMap false]` | range default 3 Å |
 | surface zone | `surface zone #1 nearAtoms <atoms> distance D` | keyword `distance`, default 2 Å; `surface unzone` |
-| sample colour | `color sample #1.1 map #1.5 palette <spec> [range low,high\|full] [offset d] [outsideColor C] [update true]` | defaults: palette redblue, range full, outsideColor #808080 (vertices outside the sampled map's box), update true |
-| palette spec | `4.5,#fde725:5.19,#addc30:...:10,#440154` | value,colour pairs joined by `:`. `viridis` is NOT in the documented built-in list (`palette list` shows what a version has); write explicit stops |
-| key | `key #fde725:<=4.5A #5ec962: ... pos 0.40,0.06 size 0.2,0.03` | colours left->right; pos = lower-left corner, window fractions; defaults size 0.25,0.05, pos 0.7,0.08; quote labels with spaces; `key delete` |
+| sample color | `color sample #1.1 map #1.5 palette <spec> [range low,high\|full] [offset d] [outsideColor C] [update true]` | defaults: palette redblue, range full, outsideColor #808080 (vertices outside the sampled map's box), update true |
+| palette spec | `4.5,#fde725:5.19,#addc30:...:10,#440154` | value,color pairs joined by `:`. `viridis` is NOT in the documented built-in list (`palette list` shows what a version has); write explicit stops |
+| key | `key #fde725:<=4.5A #5ec962: ... pos 0.40,0.06 size 0.2,0.03` | colors left->right; pos = lower-left corner, window fractions; defaults size 0.25,0.05, pos 0.7,0.08; quote labels with spaces; `key delete` |
 | 2D labels | `2dlabels text "..." xpos 0.02 ypos 0.92 size 16 color black` | window fractions |
 | placement | `view matrix models #3,r11,r12,r13,t1,r21,r22,r23,t2,r31,r32,r33,t3` | row-major, translation is numbers 4, 8, 12, no spaces; one model per line. `view matrix` alone reports current positions |
 | same transform | `view position #2 sameAsModels #1` | copies a transform, does not superimpose |
@@ -25,8 +25,8 @@ the user's version, `usage <command>` inside ChimeraX shows that version's optio
 | nesting | `rename #2 id #1.5` | children move with the parent |
 | rename | `rename #!1 "name"` | `#!1` = model 1 only (plain `#1` renames its children too) |
 | hide models | `hide #2,4 models` | |
-| colour by element | `color SPEC byhetero` | like byelement but leaves carbons unchanged |
-| independent rotation | `mousemode right "rotate independent"` | each top-level model about its own centre (what `tile` assigns to the left button) |
+| color by element | `color SPEC byhetero` | like byelement but leaves carbons unchanged |
+| independent rotation | `mousemode right "rotate independent"` | each top-level model about its own center (what `tile` assigns to the left button) |
 | session | `save name.cxs includeMaps true` | embeds maps -> opens anywhere |
 | image | `save name.png width 3000 supersample 3` | |
 
@@ -37,7 +37,7 @@ the user's version, `usage <command>` inside ChimeraX shows that version's optio
   Use `#!N` for `volume` and name `rename`s once a child is nested. `surface dust` and `color sample` act on SURFACE
   models: a map's displayed surface is the child `#N.1`, so target `#N.1`. `#!N` there has no surfaces ("No surfaces
   specified" / "No surface models specified for coloring by map value") and the error aborts the rest of the .cxc;
-  plain `#N` would also colour/dust the nested map's surface. (Bug found 2026-11-30 in a real ChimeraX session.)
+  plain `#N` would also color/dust the nested map's surface. (Bug found 2026-11-30 in a real ChimeraX session.)
 - ChimeraX reuses a freed top-level id for the next model opened: open everything, THEN rename/nest.
 - `tile` and `mousemode right "rotate independent"` move top-level models; un-nested hidden maps stay behind.
 - The Surface Color panel overwrites scripted palettes; re-run `recolor.cxc`.

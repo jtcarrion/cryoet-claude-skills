@@ -5,7 +5,7 @@ snapshot folder against the live processing folder. Stdlib only (Python 3.6+).
   xml_diff.py --before <snapshot_dir> --after <processing_dir> [--expect GridMovement:GridAngle | --expect none]
               [--tol 1e-6]
 
-Why parsed values: MCore re-serialises every XML (new attributes, reordered params), so files differ byte-wise even
+Why parsed values: MCore re-serializes every XML (new attributes, reordered params), so files differ byte-wise even
 after --iter 0. A byte/cmp guard false-positives; this reports real changes per term:
   geometry  AxisOffsetX/Y, Angles, UseTilt, GridMovementX/Y (image warp), GridAngleX/Y/Z (stage angles),
             GridVolumeWarpX/Y/Z, MagnificationCorrection

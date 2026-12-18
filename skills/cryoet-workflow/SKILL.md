@@ -50,12 +50,12 @@ detected value, options - and wait for the answers. Ask only what detection coul
    approval style). Offer only stages that `check_config.sh` marks ok.
 4. Record: `python3 $S/_lib/project_state.py init <PROJECT> --dataset <name> --angpix .. --kv .. --cs .. --amp ..
    --dose_per_tilt ..`, then `set <PROJECT> intake '<json of all answers>'` and `set <PROJECT> plan '<json>'`.
-5. Summarise the plan back in one table (stage, inputs, compute, the decision gates G1-G6 it will stop at) and get
+5. Summarize the plan back in one table (stage, inputs, compute, the decision gates G1-G6 it will stop at) and get
    an explicit yes before the first submission.
 
 ## 2. Status / "what can I do here"
 Show the `check_config.sh` table, and if a project is given, `python3 $S/_lib/project_state.py get <PROJECT>` and
-`check` (missing paths). Summarise: done stages, the latest particle set and map (with particle counts and
+`check` (missing paths). Summarize: done stages, the latest particle set and map (with particle counts and
 resolution as recorded), and the next sensible stage.
 
 ## 3. Plan

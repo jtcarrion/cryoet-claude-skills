@@ -132,14 +132,14 @@ runs locally.
    `species/<sp>_<id>/versions/<v>/` whose `<sp>_half1.mrc` is byte-identical to `rounds/<best>_<sp>/<sp>_half1.mrc`
    (`cmp -s`); the live species folder already holds the NEXT round's maps once another round has run. Hand it to
    chimerax-figures as the display map, with the RELION postprocess and local-resolution map of the same half-maps
-   for the numbers and colours. **Display only**: never quote resolution, FSC or local resolution from it, and label
+   for the numbers and colors. **Display only**: never quote resolution, FSC or local resolution from it, and label
    it "M denoised". Why: in a four-panel comparison of one in-cell ribosome M round (worked example) (RELION postprocess, RELION
    local-resolution filtered, M filtsharp, M denoised; same mask, matched CNN contour volume) the user judged M's
    denoised map clearly best for RNA and secondary-structure detail.
 
 Monitoring: show the env file and the submit line, submit, record job ids; poll `squeue -j` sparingly (rounds take
 10 min - several hours; tilt movies and magnification are the slow terms). Per round read: m_status output, the
-"Final score" count, xml_diff, and the measured row. Ask before cancelling a job the user started.
+"Final score" count, xml_diff, and the measured row. Ask before canceling a job the user started.
 
 ## General rules (symptom -> check)
 
@@ -186,7 +186,7 @@ Monitoring: show the env file and the submit line, submit, record job ids; poll 
   with a RELION global search); poses better than the reference get dragged back. Poses and image warp are frame-locked
   to the alignment: never carry them into a different tilt-series alignment. Importing new RELION orientations as a
   single-pose table discards M's trajectories - re-anchor them instead (recipe.md).
-- **XMLs differ byte-wise after every run** (re-serialised) - compare parsed values (`xml_diff.py`), never `cmp`.
+- **XMLs differ byte-wise after every run** (re-serialized) - compare parsed values (`xml_diff.py`), never `cmp`.
 - **Silent fast round with no "Final score" lines**: series skipped by `--min_particles`, or the `.tomostar` files
   were rewritten after the species was created (M matches particles to series by a hash of the name + file head).
   Never rewrite tomostars under a live population. Refine-log names differ between builds; the script globs `*refine*.log`.

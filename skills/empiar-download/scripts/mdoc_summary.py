@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarise SerialEM .mdoc files: acquisition parameters per tilt series, plus naming and count cross-checks.
+"""Summarize SerialEM .mdoc files: acquisition parameters per tilt series, plus naming and count cross-checks.
 
 - One row per mdoc: tilts, min/max angle, step, scheme (dose-symmetric / unidirectional / bidirectional), tilt axis,
   pixel size, voltage, dose per tilt and total, target defocus values, frames per tilt, first date, ImageFile.

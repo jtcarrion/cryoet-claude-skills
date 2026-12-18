@@ -7,7 +7,7 @@
 # =============================================================================
 # analyze.sbatch - tomodrgn analyze at one epoch for every k in KS, each into its own folder
 # <WORKDIR>/analyze.<EPOCH>_k<k> (one shared analyze.<EPOCH> folder would mix the k values). analyze writes PCA/UMAP,
-# kmeans<k>/labels.pkl + centers.txt + one volume per class centre (vol_000.mrc ...), and per-class particle images.
+# kmeans<k>/labels.pkl + centers.txt + one volume per class center (vol_000.mrc ...), and per-class particle images.
 # Submit with submit_tomodrgn.sh analyze ..., or locally: bash analyze.sbatch WORKDIR=<train outdir> EPOCH=latest
 # Parameters (KEY=VALUE args or exported env):
 #   WORKDIR   train_vae output directory (required)
@@ -16,7 +16,7 @@
 #   VOLFLAGS  e.g. "--invert" / "--invert --flip": contrast/hand of the generated volumes only
 #   EXTRA     any other analyze flags
 # Picking the epoch: the loss is not a convergence test (tomodrgn convergence_vae is). Class IDs are not reproducible
-# across runs or epochs, so analyse the epoch you will select from and never reuse class numbers from another run.
+# across runs or epochs, so analyze the epoch you will select from and never reuse class numbers from another run.
 # =============================================================================
 set -o pipefail
 for kv in "$@"; do

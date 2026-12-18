@@ -14,7 +14,7 @@ export (e.g. box 64 at ~5-10 A/px) is enough for a first refine; ~2 A/px with a 
 **Memory.** 22.7k particles, box 64, 41 tilts: ~14 GiB per float copy, ~85 GiB preread on 4 GPUs - preread fits. The
 same set at box 128 is ~57 GiB/copy (~380 GiB preread) - scratch on most nodes.
 
-**Greyscale.** EMD-11650 resampled to the export grid was ~50x too faint relative to the particles: flat posteriors
+**Grayscale.** EMD-11650 resampled to the export grid was ~50x too faint relative to the particles: flat posteriors
 (median significant samples in the thousands, MaxValueProb ~0), iteration 1 projected at more than a day. With
 `EXTERNAL_REF=1` (`--firstiter_cc --scale`) iteration 1 took normal time. The bench arm WITH `--firstiter_cc` looked
 perfect even for a wrong-frame reference, which is why diagnosis is done without it.

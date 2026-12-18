@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Fill a local-resolution map outside its mask, for display (the "hard edge" / level-dependent colour bug).
+"""Fill a local-resolution map outside its mask, for display (the "hard edge" / level-dependent color bug).
 
 Local-resolution programs write filler values outside the mask (observed: RELION --locres 0 far outside and ~29-50 A in a
 ring just outside; M's _localres.mrc 60 A everywhere outside - version-dependent,
-check your own map's outside values). A contour surface crossing the mask edge samples those fillers (0 = best colour,
-60 = worst) and colours jump when the level changes. Every voxel outside the mask (or <= 0) takes the value of the NEAREST valid in-mask voxel (Euclidean
+check your own map's outside values). A contour surface crossing the mask edge samples those fillers (0 = best color,
+60 = worst) and colors jump when the level changes. Every voxel outside the mask (or <= 0) takes the value of the NEAREST valid in-mask voxel (Euclidean
 distance transform). In-mask values are unchanged (asserted). Display only - never use the filled map for statistics.
 
   "$CRYOET_PYTHON" fill_locres.py --locres X_locres.mrc --mask X_mask.mrc [--out X_locres_filled.mrc] [--mask-threshold 0.5]

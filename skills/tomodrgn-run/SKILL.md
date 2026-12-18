@@ -37,17 +37,17 @@ cryoet_have tomodrgn || echo "tomoDRGN NOT CONFIGURED"
   The explanation-only parts (reading an existing run's `run.log`, answering conceptual questions) still work.
 - Flags here were checked against tomoDRGN 1.0.5 `--help`. On another version, check `tomodrgn <cmd> --help` for any
   flag you use before submitting.
-- Requires WarpTools 2.0 `ts_export_particles --2d` output (RELION 5 particle-series STAR + optimisation set).
+- Requires WarpTools 2.0 `ts_export_particles --2d` output (RELION 5 particle-series STAR + optimization set).
 
 ## Inputs / Outputs (handoff)
 
 | artifact | path pattern | produced / consumed | by |
 |---|---|---|---|
-| refined particle STAR (origins folded into centres) | `<refine>/run_data.star` | consumed | relion-refine (or m-refine) |
+| refined particle STAR (origins folded into centers) | `<refine>/run_data.star` | consumed | relion-refine (or m-refine) |
 | Warp project (tilt-series XMLs, settings) | `<warp project>/` | consumed | warptools-preprocess |
 | non-premultiplied particle export | `<stem>_abspath.star`, `<stem>_abspath_optimisation_set.star`, `<stem>_tomograms.star` | consumed | relion-refine (export step with `--dont_premultiply`) |
 | consensus map in the same particle frame + its A/px | `*.mrc` | consumed | relion-refine / m-refine |
-| tomoDRGN-ready STAR + optimisation set | `<stem>_tomodrgn.star`, `<stem>_tomodrgn_optimisation_set.star` | produced | this skill (`prep_tomodrgn_star.py`) |
+| tomoDRGN-ready STAR + optimization set | `<stem>_tomodrgn.star`, `<stem>_tomodrgn_optimisation_set.star` | produced | this skill (`prep_tomodrgn_star.py`) |
 | training run | `<OUTDIR>/{config.pkl,weights.N.pkl,z.N.pkl,run.log,*_tomodrgn_preprocessed.star}` | produced | this skill (`train_vae.sbatch`) |
 | k-means analysis | `<OUTDIR>/analyze.<E>_k<k>/kmeans<k>/{labels.pkl,centers.txt,vol_NNN.mrc}` | produced | this skill (`analyze.sbatch`) |
 | review aid | `<analyze dir>/{classes.tsv,summary.txt,montage.png}` | produced | this skill (`review_classes.py`) |
@@ -79,13 +79,13 @@ size. If the particle set may contain re-picks, run relion-refine's cross-half d
 ## Procedure
 
 1. **Export** with the relion-refine skill's export step, non-premultiplied (`ts_export_particles --2d
-   --dont_premultiply`), otherwise the SAME command as for RELION. Fold refined `_rlnOrigin*Angst` into the centres
+   --dont_premultiply`), otherwise the SAME command as for RELION. Fold refined `_rlnOrigin*Angst` into the centers
    first (relion-refine's origin-folding step) and drop particles with negative coordinates. One-series test first.
 2. **Prepare** (CPU, interactive is fine for small sets; use a CPU job for large ones):
    `"$CRYOET_PYTHON" "$S/scripts/prep_tomodrgn_star.py" --star <export>_abspath.star [--cs <mm>]`
    FAILs on premultiplied data, negative coordinates, < 10 tilts per particle (every particle checked); strips stale
    per-particle optics columns; WARNs on per-group Cs (reset with `scripts/_lib/reset_ctf_cs.py`, re-export); prints
-   the data polarity verdict and the in-RAM size (-> `--mem` or `LAZY=1`). Writes the optimisation set for training.
+   the data polarity verdict and the in-RAM size (-> `--mem` or `LAZY=1`). Writes the optimization set for training.
 3. **Smoke test** (1 epoch, 200 particles, minutes) - checks mechanics only:
    ```bash
    "$S/scripts/submit_tomodrgn.sh" train --time 00:30:00 --log <OUTDIR>_smoke.%j.out \
@@ -119,7 +119,7 @@ size. If the particle set may contain re-picks, run relion-refine's cross-half d
 Record job ids. Progress: `grep 'Epoch:' <OUTDIR>/run.log | tail` (one line per epoch: gen loss, KLD, total, time).
 Wait with `squeue -j <id>` (Slurm) or the local log, at an interval of a few epochs - not a tight poll. A falling then
 flat loss is expected; the loss is not a convergence test (`tomodrgn convergence_vae <OUTDIR> --epoch latest` is).
-A failed train exits non-zero, prints the run.log tail, and the dependent analyze never starts. Ask before cancelling
+A failed train exits non-zero, prints the run.log tail, and the dependent analyze never starts. Ask before canceling
 a job the user started.
 
 ## General rules (symptom -> check)
@@ -139,7 +139,7 @@ a job the user started.
 - **Smaller curated subsets can beat bigger sets.** Judge a selection by a size-matched random control, not by count.
 - **Class IDs are not reproducible** across runs or epochs. Never carry class numbers from one run to another.
 - **`labels.pkl` follows the training STAR's particle order** (`*_tomodrgn_preprocessed.star`); lengths are asserted.
-- **Join on (tomogram, centre in A), never `_rlnTomoParticleName`** (renumbered on every export). Check many-to-one.
+- **Join on (tomogram, center in A), never `_rlnTomoParticleName`** (renumbered on every export). Check many-to-one.
 - **Permutation nulls** for latent-vs-quality questions must shuffle within tomograms.
 - **CUDA OOM** -> lower `BATCH` or `LAZY=1`; host OOM at load -> `--mem` from prep's estimate, or `LAZY=1`.
 

@@ -21,7 +21,7 @@ Mask (--mask, a compartment the target must be in, e.g. a nucleus mask; any grid
   --mask-flip-z if it is Z-mirrored relative to the tomograms): every run reports, per score threshold, peaks inside
   and OUTSIDE the mask - outside peaks are certain false positives - and the fraction inside next to the mask's volume
   fraction (no enrichment = the template does not prefer the compartment).
-Packing: the reference's nearest-neighbour distances are printed (set --peak_distance below the 5th percentile).
+Packing: the reference's nearest-neighbor distances are printed (set --peak_distance below the 5th percentile).
 Raw counts always printed next to fractions. Thresholds are dataset-specific: calibrate on the positive control.
 """
 import argparse, json, os, sys
@@ -101,7 +101,7 @@ for ts in series:
 nref = sum(v["n_ref"] for v in info.values())
 print(f"{len(series)} series at {A:g} A/px; reference particles {nref}" + (" (INCOMPLETE: precision is a lower bound)" if a.incomplete_ref else ""))
 nn = [v["ref_nn_A_p5_p50"] for v in info.values() if "ref_nn_A_p5_p50" in v]
-if nn: print(f"reference nearest-neighbour distance: p5 {np.mean([x[0] for x in nn]):.0f} A, median {np.mean([x[1] for x in nn]):.0f} A -> keep --peak_distance below the p5")
+if nn: print(f"reference nearest-neighbor distance: p5 {np.mean([x[0] for x in nn]):.0f} A, median {np.mean([x[1] for x in nn]):.0f} A -> keep --peak_distance below the p5")
 if mask:
     fr = [v["mask_fraction"] for v in info.values() if v["mask_fraction"] is not None]
     ri = sum(v["ref_inside_mask"] or 0 for v in info.values())

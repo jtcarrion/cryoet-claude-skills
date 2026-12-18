@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarise an EMPIAR entry from the EMPIAR REST API (and optionally its linked EMDB entries).
+"""Summarize an EMPIAR entry from the EMPIAR REST API (and optionally its linked EMDB entries).
 
 Saves <out_dir>/empiar_<id>_api_entry.json (+ <out_dir>/emdb/EMD-<n>.json with --emdb) and prints title, dates,
 size, citation, cross-references and every imageset (directory, category, counts, pixel size, dims, details).
@@ -16,7 +16,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("entry", help="EMPIAR id, e.g. 10988 or EMPIAR-10988")
     ap.add_argument("out_dir", help="where to save the JSON (e.g. <project>/manifest)")
-    ap.add_argument("--emdb", action="store_true", help="also summarise the linked EMDB entries")
+    ap.add_argument("--emdb", action="store_true", help="also summarize the linked EMDB entries")
     ec.add_common_args(ap)
     a = ap.parse_args()
     eid = ec.norm_id(a.entry)

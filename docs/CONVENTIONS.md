@@ -46,10 +46,14 @@ Refer to other skills by bare name (`relion-refine`), never by path or `plugin:`
 `prompt.md` (frontmatter: `max_turns`, `allowed_tools`, `timeout_seconds`, `tags: [<skill>]`; body = a realistic
 generic user request), `graders/skill-fired.md` (`type: tool_used`, `tool: Skill`,
 `input_match: '"skill"\s*:\s*"(?:[\w-]+:)?<skill>"'`) and `graders/criteria.md` (`type: llm`, PASS/FAIL rubric on the
-expected behaviour, e.g. "asks for / reads pixel size from mdoc", "uses cryoet_submit, no hardcoded partition",
+expected behavior, e.g. "asks for / reads pixel size from mdoc", "uses cryoet_submit, no hardcoded partition",
 "skips cleanly when tomodrgn is not configured"). 3-5 cases per skill, including one "tool not installed" case.
 Evals must not need cluster data or submit jobs.
 
 ## 6. Done means
 `python3 tools/lint.py` shows 0 errors for your skill's files; every script `--help` works (or `bash -n`); the
 audit's bug list for your skill (audit/<skill>.md) is fixed or explicitly deferred with a reason.
+
+## 7. Language
+US English everywhere. `tools/lint.py` fails on British spelling; `python3 tools/us_spelling.py --fix` rewrites it. Real file
+names and identifiers keep their spelling (RELION `*_optimiser.star`, `*_optimisation_set.star`).

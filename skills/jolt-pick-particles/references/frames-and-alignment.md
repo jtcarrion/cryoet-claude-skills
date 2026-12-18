@@ -9,10 +9,10 @@ Reconstructions of the same tilt series by different packages do not share one 3
 | frame | who | relation |
 |---|---|---|
 | JOLT internal / IMOD (`tilt` + `clip rotx`) / TeamTomo / CZI portal | JOLT computes here | reference hand |
-| Warp (`ts_reconstruct`) | WarpTools tomograms, `ts_export_particles` | **mirrored in Z**: Warp projects with the opposite tilt sign and centres the volume at D/2 |
+| Warp (`ts_reconstruct`) | WarpTools tomograms, `ts_export_particles` | **mirrored in Z**: Warp projects with the opposite tilt sign and centers the volume at D/2 |
 
 - Released JOLT writes particle STARs **in the Warp frame by default** (`joint_optimize --output_frame warp`), with
-  exact sub-voxel centres from each series' Warp XML. These go straight onto Warp tomograms and into
+  exact sub-voxel centers from each series' Warp XML. These go straight onto Warp tomograms and into
   `ts_export_particles --coords_angpix <tilt-stack A/px>` - **no mirror**. `run_status.json` records the frame
   (`output_frame.name`); `jolt_status.py` prints it.
 - `--output_frame teamtomo` gives the IMOD/TeamTomo hand: right for TeamTomo or rotated-IMOD tomograms, Z-mirrored

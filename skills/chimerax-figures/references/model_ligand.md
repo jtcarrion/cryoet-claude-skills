@@ -13,7 +13,7 @@
   same axis and the placement matrix must be derived for that axis. State the axis in the header and README.
 - **Rotations must be proper.** Principal axes from `np.linalg.eigh` (or SVD) can come back with det -1; a "rotation"
   that is silently a reflection docks the model mirrored. Force det(V) = +1 and assert det(R) > 0.99.
-- **Dock under the particle mask.** In crowded (e.g. in-cell) maps, neighbour density pushes both hands to similar CC.
+- **Dock under the particle mask.** In crowded (e.g. in-cell) maps, neighbor density pushes both hands to similar CC.
 - Sanity gates before trusting a fit: superposition RMSD of shared atoms (P / C-alpha) between related models ~1 Å
   (tens of Å exposes a reflection); local refinement should move the model < 1 degree.
 - **Overview = surface, close-up = mesh**: a mesh lets the sticks show inside the density.
@@ -30,7 +30,7 @@
 | contacts shown | within 4.5 Å of the ligand | labels only within 4 Å |
 | clip | +/- 9 Å around the ligand | |
 | overview map | style `map_color`, transparency `overview_map_transparency` (0.65) | so the cartoon shows through |
-| colours | from the style (`models`, `closeup` blocks) | keep consistent across figures |
+| colors | from the style (`models`, `closeup` blocks) | keep consistent across figures |
 
 ## Levels - computed, never typed
 - Overview: the CNN level (default; ask to install calc_level_ChimeraX if missing); `--mw KDA` / `--volume` only as a
@@ -40,7 +40,7 @@
   heavy atoms, so the ligand sits just inside the mesh. **The answer depends on which fitted model you sample** (models of
   the same complex can differ by ~15%): name the model in the header.
 - A ligand-derived level makes a weak or partial-occupancy ligand look as convincing as anything else. Always report the
-  ligand's density relative to its neighbours next to the figure (e.g. z-score at ligand atoms vs at protein/RNA atoms
+  ligand's density relative to its neighbors next to the figure (e.g. z-score at ligand atoms vs at protein/RNA atoms
   within 8 Å, and where the site falls among random placements) and say so in the README.
 
 ## Overview vs close-up

@@ -14,4 +14,4 @@ TS_00254) and are what "working" looks like.
 - **Hand**: Warp's ts_defocus_hand says 'no flip' here, and maps refined from it still come out mirrored relative to
   EMD-11650 - a defocus-hand check is not an absolute map-hand check.
 - Sizing: 10 A tomograms are a few hundred MB each (float32); xml_to_tomograms takes seconds per series on one
-  data-centre GPU, TSA a minute or two.
+  data-center GPU, TSA a minute or two.

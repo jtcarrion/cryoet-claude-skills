@@ -7,7 +7,7 @@
    old JOLT output, or --output_frame teamtomo used on Warp tomograms). Nothing wins -> weak picks, wrong tomogram
    or wrong pixel size.
 2. Reference test (needs --ref): recall / precision within 50 and 100 A against a reference coordinate set, with RAW
-   counts (matched / labelled, picks) and a shifted-position control (the same picks moved by --shift-A in x and y,
+   counts (matched / labeled, picks) and a shifted-position control (the same picks moved by --shift-A in x and y,
    wrapped inside the tomogram) so "beyond chance" can be stated.
 3. Optional contrast filter (--write OUT --max-cz Z): writes the picks whose contrast z-score (vs random positions in
    the same tomogram) is <= Z, optionally dropping gold-like points (--drop-gold).
@@ -74,7 +74,7 @@ def read_points(paths, angpix, need_tomo_dims=None):
         for i, n in enumerate(names):
             d = out.setdefault(n, {"xyz": [], "centered": centered, "rows": []})
             if d["centered"] != centered:
-                raise SystemExit("series %s mixes centred and corner coordinates" % n)
+                raise SystemExit("series %s mixes centered and corner coordinates" % n)
             d["xyz"].append(xyz[i])
             d["rows"].append((fi, i))
     for d in out.values():
@@ -229,7 +229,7 @@ def main():
         if d["centered"]:
             t = tomo(ts)
             if t is None:
-                raise SystemExit("centred coordinates for %s need its tomogram (--tomo-dir)" % ts)
+                raise SystemExit("centered coordinates for %s need its tomogram (--tomo-dir)" % ts)
             x += t.size_A / 2.0
         return x
 
@@ -320,7 +320,7 @@ def main():
                 res[r]["rec"] += int((dq <= r).sum()); res[r]["rec_c"] += int((dqc <= r).sum())
                 res[r]["prec"] += int((dp <= r).sum())
                 res[r]["m11"] += one_to_one(p, q, r); res[r]["m11_c"] += one_to_one(pc, q, r)
-        print("\nREFERENCE TEST: %d labelled in %d series, %d picks in those series" % (n_lab, len(rs), n_pk))
+        print("\nREFERENCE TEST: %d labeled in %d series, %d picks in those series" % (n_lab, len(rs), n_pk))
         if missing:
             print("  %d reference series have no picks (count as misses): %s" % (len(missing), ",".join(missing[:10])))
         if extra:

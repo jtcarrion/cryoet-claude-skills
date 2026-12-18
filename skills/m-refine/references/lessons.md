@@ -1,6 +1,6 @@
 # M lessons (general form: symptom -> check)
 
-Behaviour below was read from, or confirmed against, the Warp 2.0 source; re-check after a Warp upgrade.
+Behavior below was read from, or confirmed against, the Warp 2.0 source; re-check after a Warp upgrade.
 
 - **Mask convention.** M grows any input mask by ~3 x Softness (Softness = GlobalRes / (2 x pixel)), i.e. ~1.5 x
   GlobalRes in A of dilation plus a cosine edge. On identical poses M's number comes out worse than RELION's; never

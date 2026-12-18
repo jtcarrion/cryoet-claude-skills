@@ -91,6 +91,9 @@ def main():
                     for o in os.listdir(sk):
                         if o != s and re.search(r"(\.\./|skills/)%s/scripts" % re.escape(o), ln):
                             err.append("%s:%d: reaches into skill %s (vendor instead)" % (rel(p), i, o))
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import us_spelling
+    err += ["%s (US spelling: tools/us_spelling.py --fix)" % h for h in us_spelling.check()]
     for e in err: print("ERROR  " + e)
     for w in warn: print("warn   " + w)
     print("\n%d error(s), %d warning(s)" % (len(err), len(warn)))

@@ -4,7 +4,7 @@
 Mode: read-only tools (no Bash), generic fixture config (evals/_fixtures), no cluster data. Tests routing and the
 quality of the advice/plan; execution is covered by tools/lint.py and the end-to-end test.
 
-| date | commit | skill fired | behaviours passed | cost |
+| date | commit | skill fired | behaviors passed | cost |
 |---|---|---|---|---|
 | 2026-11-21 | 652f1b2 | 33/33 | 129/150 (86%) | $10.45 |
 | 2026-12-01 | bf15792 (0.1.1, chimerax-figures + m-refine only) | 10/10 | chimerax-figures 16/20; m-refine setup-from-relion 10/12 and weights-and-port 7/8 (2 runs each) | $7.84 incl. reruns |

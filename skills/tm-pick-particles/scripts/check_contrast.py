@@ -22,7 +22,7 @@ from tm_common import ts_of
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--tomo", nargs="+", required=True)
-ap.add_argument("--ref", help="STAR of known particle centres (rlnCoordinateX/Y/Z, rlnMicrographName)")
+ap.add_argument("--ref", help="STAR of known particle centers (rlnCoordinateX/Y/Z, rlnMicrographName)")
 ap.add_argument("--ref-angpix", type=float, help="pixel size of --ref coordinates (A)")
 ap.add_argument("--radius-A", type=float, default=60.0, help="sphere radius for the ref test (A)")
 ap.add_argument("--stride", type=int, default=2)

@@ -8,7 +8,7 @@ plus (recommended) a matched control arm with the ORIGINAL alignment cleaned ide
 
 How the arm XML is made: teamtomo's <series>.xml is the input XML with only Angles, AxisAngle and AxisOffsetX/Y
 replaced (teamtomo_workflows/warp_xml.py) - everything else is the input's, including prior-M products. So this
-script GRAFTS just those four fields onto a copy of the CLEAN template XML of the same series, then neutralises what
+script GRAFTS just those four fields onto a copy of the CLEAN template XML of the same series, then neutralizes what
 is frame-locked to the old alignment or left over from M:
   * GridMovementX/Y, GridAngleX/Y/Z, GridVolumeWarpX/Y/Z -> all nodes 0   (frame-locked to the old alignment;
     carried across alignments they make the map much WORSE, not slightly)
@@ -16,10 +16,10 @@ is frame-locked to the old alignment or left over from M:
   * Cs and odd Zernikes are REPORTED; the template must already be clean (Cs == nominal, odd Zernikes 0) - refused
     otherwise. Nominal Cs = --cs, else the source project's warp_tiltseries.settings, else MICROSCOPE_CS_MM from the
     cryoet-skills config; if none is known the Cs check is skipped with a warning (odd Zernikes are still checked).
-The control arm (--control-dest) = the same clean template with the SAME neutralisation and its own alignment, so the
+The control arm (--control-dest) = the same clean template with the SAME neutralization and its own alignment, so the
 two arms differ ONLY in Angles/AxisAngle/AxisOffset (verified and printed). Without it a production folder keeps the
 M image-warp benefit the TSA arm cannot have, and the comparison is unfair.
-Without --clean-template the TSA XML itself is the template (grids/mag still neutralised; Cs/Zernikes only reported).
+Without --clean-template the TSA XML itself is the template (grids/mag still neutralized; Cs/Zernikes only reported).
 
 Checks: tilt count of the TSA XML == template; per-series axis-angle and nominal-vs-refined tilt-angle offset printed.
 TSA keeps NOMINAL tilt angles (eTomo/AreTomo may refine a tilt offset of several degrees) -> the 3D frames differ and
@@ -82,7 +82,7 @@ def ctf_state(root):
     return cs, odd
 
 
-def neutralise(root):
+def neutralize(root):
     n = 0
     for g in GEOM_GRIDS:
         el = root.find(g)
@@ -150,9 +150,9 @@ def main():
             ctrl = ET.fromstring(ET.tostring(base)) if a.control_dest else None
         else:
             arm, ctrl = tsa, None
-        ng, mag = neutralise(arm)
+        ng, mag = neutralize(arm)
         if ctrl is not None:
-            neutralise(ctrl)
+            neutralize(ctrl)
         ta, ba = nums(tsa.find("Angles")), nums((base if tmpl else tsa).find("Angles"))
         dang = sum(x - y for x, y in zip(ba, ta)) / len(ta) if tmpl else 0.0
         cs, odd = ctf_state(arm)
