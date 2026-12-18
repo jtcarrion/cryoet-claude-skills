@@ -6,7 +6,7 @@ figure. They work on any Slurm cluster, or on a single workstation, and use what
 | skill | what it does | needs |
 |---|---|---|
 | `cryoet-workflow` | **Start here.** Sets up your config, reports which stages can run on your machine, plans the pipeline with you and runs each stage in a subagent | - |
-| `empiar-download` | Survey an EMPIAR entry (API, exact-byte manifest, mdoc and header checks, written inventory), select the files a run needs, download them with a resumable transfer job and verify byte-exact; deposited annotations fenced off as blind ground truth | curl, rsync (a data-transfer partition if your site has one) |
+| `empiar-download` | Survey an EMPIAR entry (API, exact-byte manifest, mdoc and header checks, written inventory), select the files a run needs, download them with a resumable transfer job, verify size and content (EBI can write error text into files) and re-fetch damaged files; deposited annotations fenced off as blind ground truth | curl, rsync (a data-transfer partition if your site has one) |
 | `warptools-preprocess` | WarpTools 2.0: motion/CTF, import, alignment (etomo patches/fiducials, AreTomo3, imported alignments), defocus-hand check, tilt-series CTF, reconstruction; several alignment arms side by side | WarpTools (+ IMOD / AreTomo3 for those aligners) |
 | `teamtomo-preprocess` | [teamtomo-workflows](https://github.com/jtcarrion/teamtomo-workflows): tomograms from Warp XMLs, or TeamTomo alignment + CTF + reconstruction written back as a Warp arm | teamtomo-workflows env |
 | `relion-refine` | `ts_export_particles --2d` and RELION 5 gold-standard auto-refine: preflight, reference/mask prep, RAM/scratch sizing, monitoring, postprocess with an honest FSC readout | RELION 5, WarpTools |

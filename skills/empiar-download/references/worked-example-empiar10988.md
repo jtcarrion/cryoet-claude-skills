@@ -25,6 +25,10 @@ WarpTools pipeline, deposited ribosome/FAS coordinates kept as blind ground trut
 ## Transfer
 
 Three size-balanced rsync streams plus a metadata stream on a data-transfer partition: ~1.7–2 MB/s aggregate on
-that day (≈ 0.6 MB/s per connection), so 54 GB took most of a working day. The HTTPS mirror refused connections after
-~100 quick small-file requests during exploration, and the API returned empty responses after a short burst. FTP and
-rsync kept working.
+that day (≈ 0.6 MB/s per connection); the whole 54 GB took 10 h 09 min (1.5 MB/s), with two stream retries.
+All 1,150 files then matched their exact sizes, yet **15 were corrupt** (EBI error text inside the data): motion
+correction reported unreadable frames in 14 movies. They were found by scanning for `<Error><Code>`, confirmed with a
+full checksum against EBI, and replaced. The skill's verification now scans for this text.
+
+The HTTPS mirror refused connections after ~100 quick small-file requests during exploration, and the API returned
+empty responses after a short burst. FTP and rsync kept working.

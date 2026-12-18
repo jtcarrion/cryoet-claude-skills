@@ -79,8 +79,8 @@ def main():
         print("\n%s by folder/ext:" % label)
         for (d, e), (c, s) in sorted(agg.items()):
             print("  %-50s %-7s %6d %9.3f GB" % (d, e, c, s / 1e9))
-    for mbps in (2, 5):  # aggregate rates seen from EBI with 3-4 rsync streams; measure your own and say so
-        print("ETA at %d MB/s aggregate: %.1f h" % (mbps, st / 1e6 / mbps / 3600))
+    for mbps in (1.5, 5):  # aggregate rates seen from EBI with 3-4 rsync streams; measure your own and say so
+        print("ETA at %g MB/s aggregate: %.1f h" % (mbps, st / 1e6 / mbps / 3600))
 
 
 if __name__ == "__main__":

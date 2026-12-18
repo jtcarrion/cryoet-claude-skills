@@ -35,12 +35,27 @@ Each rule is stated as symptom + check. Entry-specific facts live in `worked-exa
   `SLURM_TRANSFER_PARTITION` / `SLURM_TRANSFER_ACCOUNT`, falling back to the CPU ones). Never transfer from a
   login node. If the fallback CPU partition has no outbound network, the job fails in its first minute with rsync
   connection errors: ask the user for the transfer partition.
-- Throughput seen from EBI with 3–4 rsync streams: **~2–5 MB/s aggregate** (~0.6 MB/s per connection on a
-  throttled day). 50 GB ≈ 3–8 h. Quote a range, measure the first 10–20 minutes, and update the ETA. More streams
-  rarely help (per-connection throttling).
+- Throughput from EBI with 4–5 rsync streams, two complete downloads at one site: 54 GB at **1.5 MB/s** (10 h) and
+  162 GB at **2 MB/s** (22 h). The limit looks per-connection (~0.5 MB/s each), not CPU. Quote a range, measure the
+  first 10–20 minutes, and update the ETA. A short test with 8 connections reached ~8 MB/s in total, but no full
+  download has confirmed it: `select_files.py --streams 6` is reasonable when the user is in a hurry. Stay under ~8,
+  out of fairness to EBI and the shared transfer nodes.
+- Aspera (`ascp`) and Globus can be faster but are often not installed: check, do not assume.
 - rsync writes in-progress files as hidden `.<name>.XXXXXX` temp files: `du` on the destination undercounts
   progress, and leftover temp files after a job mean an interrupted transfer (`verify_download.py` reports them).
-- Verify by exact bytes against the manifest, never by "rsync exited 0".
+- **A file can be corrupt with the exact size and rsync exit 0.** When EBI's storage connection drops, its server can
+  write a ~200-byte `<Error><Code>ConnectionClosedException...` message into the file data. Seen on 15 of 1,150 files
+  of one entry (14 movies with one unreadable frame each, 1 tomogram); a full checksum found no other damage.
+  Check: `verify_download.py` scans contents by default. Re-running rsync does NOT repair them (same size and date,
+  so it skips them): move them away first, as `download.sbatch` does.
+- `Resource temporarily unavailable (11)` or `Input/output error` from the rsync sender are read errors at EBI. rsync
+  exits 23 and the retry fetches the file again. `--partial-dir` keeps the bad copy away from the final name.
+- A full checksum (`rsync -c -n`) must go in small batches (~8 files): EBI resets long silent requests, and a failed
+  request can look like "0 different". `verify_download.py --checksum` counts those as NOT CHECKED. A file that
+  differs can still be a false alarm (2 of 17 were): fetch it again and compare.
+- HTTPS downloads have no per-file checksum in transit, unlike rsync. Prefer rsync for bulk data.
+- The verifying python must exist on the transfer node. An env in `$HOME` may not be mounted there, so
+  `download.sbatch` falls back to `python3`.
 
 ## 3. Trap catalogue (check every entry)
 
@@ -76,6 +91,15 @@ Frames and gain
 - Frame dims transposed relative to the stacks (e.g. TIF 3838×3710 vs stack 3708×3838) or a note that the gain
   must be flipped: check gain orientation before motion correction (warptools-preprocess).
 - Several gain references, one per session.
+- Stacks without movie frames limit what preprocessing is possible. Say so before the user downloads.
+
+Layout
+- Several acquisition schemes in separate folders. List them with sizes and let the user choose.
+- Lists of discarded tilts or kept tomograms sitting beside the data folder, not in it. Easy to miss, and they change
+  what gets processed.
+- Every series should have each expected file: compare counts of stacks, mdocs and alignment files. Report the spread
+  of pixel size, dose and tilt count over ALL series, not one example.
+- Treat the mdoc tilt axis and a deposited map's hand as unverified until tested.
 
 Annotations
 - Particle lists are in the frame of the deposited tomogram: its binning, size, centre and Z convention, which

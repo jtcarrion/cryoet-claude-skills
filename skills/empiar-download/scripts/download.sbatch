@@ -6,7 +6,7 @@
 #SBATCH --mem=8G
 #SBATCH --time=24:00:00
 # =============================================================================
-# download.sbatch - resumable, multi-stream rsync of a selected part of an EMPIAR entry, then byte-exact verify.
+# download.sbatch - resumable, multi-stream rsync of a selected part of an EMPIAR entry, then verify size AND content.
 #
 #   source "${CLAUDE_SKILL_DIR}/scripts/_lib/cryoet_config.sh"
 #   ENTRY=<id> PREFIX=data/ DEST=<proj>/raw_data LISTS=<proj>/manifest/download_lists LOGS=<proj>/logs \
@@ -15,10 +15,13 @@
 #   (SCHEDULER=none: runs the same script in the background on this machine.)
 #
 # Env: ENTRY, DEST, LISTS, LOGS (required); PREFIX (source = world_availability/<ENTRY>/<PREFIX>, default empty);
-#      RSYNC_TRIES (5). Lists come from select_files.py: list_meta.txt + list_big_<i>.txt (one rsync stream each,
-#      run in parallel) and expected.tsv (verify). rsync --partial resumes interrupted files and skips complete ones,
+#      RSYNC_TRIES (5); CHECKSUM=1 adds a full checksum against EBI (slower; loads EBI's server). Lists come from select_files.py: list_meta.txt + list_big_<i>.txt (one rsync stream each,
+#      run in parallel) and expected.tsv (verify). rsync keeps incomplete files in .rsync-partial/ (never
+#      under their final name), resumes them and skips complete ones,
 #      so re-submitting after a timeout or failure only fetches what is missing.
-# Exit 0 only if every stream succeeded AND every expected file has its exact byte size.
+# Damaged files (right size, but EBI error text inside; see verify_download.py) are moved to <DEST>_damaged/<job>/ and
+# fetched once more, because rsync would otherwise skip them (same size and date).
+# Exit 0 only if every expected file has its exact byte size and passes the content scan (and CHECKSUM, if set).
 # =============================================================================
 set -uo pipefail
 source "$CRYOET_LIB/cryoet_config.sh" || exit 2
@@ -28,10 +31,12 @@ TRIES="${RSYNC_TRIES:-5}"
 SRC="rsync://ftp.ebi.ac.uk/empiar/world_availability/${ENTRY}/${PREFIX}"
 JOB="${SLURM_JOB_ID:-$$}"
 PY="${CRYOET_PYTHON:-python3}"
+"$PY" -c pass >/dev/null 2>&1 || PY=python3   # e.g. an env in $HOME that the transfer nodes do not mount
+command -v "$PY" >/dev/null 2>&1 || { echo "no working python on $(hostname): cannot verify"; exit 2; }
 command -v rsync >/dev/null 2>&1 || { echo "rsync not found on $(hostname)"; exit 2; }
 [ -s "$LISTS/expected.tsv" ] || { echo "no $LISTS/expected.tsv (run select_files.py first)"; exit 2; }
 mkdir -p "$DEST" "$LOGS"
-RSYNC_OPTS=(-lt --partial --timeout=600 --contimeout=60 --info=stats2 --no-motd)
+RSYNC_OPTS=(-lt --partial-dir=.rsync-partial --timeout=600 --contimeout=60 --info=stats2 --no-motd)
 
 run_stream () {   # $1 list file, $2 label
   local list="$1" label="$2" attempt=1 rc=1
@@ -62,7 +67,21 @@ for i in "${!pids[@]}"; do
   [ "$rc" -eq 0 ] || { echo "STREAM FAILED: ${labels[$i]} rc=$rc (see $LOGS/dl_${JOB}_${labels[$i]}.log)"; fail=1; }
 done
 echo "[$(date -Is)] streams done (fail=$fail); verifying against $LISTS/expected.tsv"
-"$PY" -I "$CRYOET_LIB/../verify_download.py" "$LISTS/expected.tsv" "$DEST"; vrc=$?
-[ "$vrc" -eq 0 ] || fail=1
+BAD="$LOGS/dl_${JOB}_refetch.txt"
+verify () { "$PY" -I "$CRYOET_LIB/../verify_download.py" "$LISTS/expected.tsv" "$DEST" --bad-out "$BAD" \
+              ${CHECKSUM:+--checksum "$SRC"}; }
+if verify; then fail=0
+else
+  fail=1
+  if [ -s "$BAD" ]; then
+    echo "[$(date -Is)] fetching $(wc -l < "$BAD") bad file(s) again; old copies go to ${DEST%/}_damaged/$JOB/"
+    while IFS= read -r f; do
+      [ -e "$DEST/$f" ] || continue
+      mkdir -p "${DEST%/}_damaged/$JOB/$(dirname "$f")" && mv "$DEST/$f" "${DEST%/}_damaged/$JOB/$f"
+    done < "$BAD"
+    run_stream "$BAD" refetch
+    verify && fail=0
+  fi
+fi
 echo "[$(date -Is)] done (fail=$fail)"
 exit "$fail"
