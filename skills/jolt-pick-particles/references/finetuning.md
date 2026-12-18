@@ -12,7 +12,7 @@ model only if it wins on tilt series it never saw.
 | the generalist misses many particles AND several series are well labeled | fine-tune |
 | one series with a few scattered labels | do not: this made picking worse than the untouched generalist. Label more, or use DoG |
 | another particle, known size, no labels | DoG picker first (`dog-picker.md`) |
-| another particle with good labels | fine-tune from stock Topaz (`MODEL=resnet16`) |
+| another particle with good labels | run DoG at its size first, as the result to beat; then fine-tune (section "Particles other than ribosomes") |
 | very small particles in crowded cells (nucleosomes) | promise nothing; no picker tested was reliable. Say so before spending GPU time |
 
 The released weights were trained on **ribosomes only** (EMPIAR-10499, EMPIAR-11983, CZI DS-10301). Scores on those datasets
@@ -34,7 +34,9 @@ look better than they would on new data, unless the scored series were held out 
   weak source (untested): they mostly teach the model what it already finds. Filter and inspect them first, and never use
   them as the held-out truth.
 - **Held-out series** (`HELDOUT_TS`): at least 2, or 10-20% of the labeled series, spanning thin and thick, low and high
-  defocus. Split by series, never by tilt. Leave bad series out with `EXCLUDE_TS`.
+  defocus. Split by series, never by tilt. Every held-out series needs labels, or `jolt finetune` stops. Two series are too few
+  for a rare particle: hold out enough for several tens of labeled particles, or train several times with different series held
+  out and report each run. Leave bad series out with `EXCLUDE_TS`.
 
 ## 3. Check the labels before training (do not skip)
 
@@ -68,7 +70,7 @@ One GPU; about 1 hour on an A100 with default settings. Ask before submitting. T
 
 | setting | advice |
 |---|---|
-| `MODEL` | **required choice.** `generalist` (= `JOLT_WEIGHTS`) for ribosome-like particles near 10 A/px; `resnet16` (stock Topaz) for anything else; or a `.sav` path |
+| `MODEL` | **required choice.** `generalist` (= `JOLT_WEIGHTS`) for ribosome-like particles near 10 A/px; `resnet16` (stock Topaz) is the usual start for anything else, though the two starts have not been compared there; or a `.sav` path |
 | pixel size | tilt stacks near 10 A/px for ribosome-sized particles. The network sees 91 pixels, about 910 A there |
 | `EPOCHS`, `EPOCH_SIZE` | keep 12 x 1000 steps; too little training was the main weakness of older defaults. Shorter can be enough from the generalist with densely labeled images |
 | `--radius` (via `EXTRA=`) | size of the **label** disc, not the particle: 3 px at 10 A/px, i.e. keep about 30 A at other pixel sizes |
@@ -93,10 +95,26 @@ done
 Then score both with `check_picks.py --star <dir>/compare_<m>/joint_optimize/*/*_particles.star --ref <3D labels> ...` and show
 the user, side by side: labels found / labels, number of particles, and the shifted control. If the generalist was not the
 starting model but suits the target, add it as a third run.
-- **Keep the starting model unless the new one clearly finds more** at a similar number of particles. With two series and few
+- Compare at an **equal number of particles** per tomogram (the best-scored N of each run), and write down which weights file
+  each run used.
+- **Keep the starting model unless the new one clearly finds more.** With two series and few
   labels a small difference is noise; say so.
 - Held-out AUPRC in the log is only a sanity check. Its values are low even when training worked (incomplete labels, scored
   per pixel), and they cannot be compared between datasets.
+
+## Particles other than ribosomes
+
+Evidence here is thin, so treat this as a plan to test, and tell the user so.
+1. **Set a baseline without training**: DoG at the particle's size, through JOLT, with the shifted control. For a particle with a
+   distinctive shape, such as a hollow ring, a simple filter for that shape can match or beat a fine-tuned network.
+2. **Find where particles are lost** before training. If the 2D picks already sit on most known particles in several tilts but the
+   3D set misses them, the loss is in JOLT's 3D step, and better 2D weights will not fix it. Test `--search_radius` there
+   (via `EXTRA=` on `optimize`) on a few series; there is no setting that suits every particle.
+3. **Rare particles**: labels from a few similar-sized rare species can be trained together. Leave out a species that greatly
+   outnumbers them or looks like a ribosome; the model drifts toward it.
+4. **Where the labels came from limits the answer.** Labels made by another program only show agreement with that program.
+5. **Plan a sorting step.** Most 3D positions will match no known particle. That does not make them false, but they need 3D
+   classification before use.
 
 ## 6. Use the weights
 
