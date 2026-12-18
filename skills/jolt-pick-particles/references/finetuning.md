@@ -26,7 +26,8 @@ look better than they would on new data, unless the scored series were held out 
   pixels as unknown.
 - **3D labels are best** (`LABELS_3D`): each particle is projected into every tilt, including tilts too noisy to label by eye.
   They must be in tomogram pixels **at the tilt-stack pixel size**, for the **same alignment** as the JOLT project, in the
-  frame of `LABELS_FRAME`: `warp` (default) or `teamtomo` (TeamTomo, IMOD `clip rotx`, CZI portal).
+  frame of `LABELS_FRAME`: `warp` (default) **only** for coordinates in Warp's tomograms, otherwise `teamtomo` (TeamTomo, IMOD
+  `clip rotx`, CZI portal). Ask which program made the tomograms; do not assume.
 - **2D labels** (`LABELS_2D`): raw, unaligned tilt pixels, image named by stack index (`tilt_07`).
 - STAR file: one for all series (`rlnTomoName` or `rlnMicrographName`), or a path pattern with `{ts}`. Series without labels
   are skipped.
@@ -45,12 +46,16 @@ Misplaced labels give no error, only a useless model. Build the training data wi
 "$S/scripts/submit_jolt.sh" finetune JPROJ=<imported project> LABELS_3D=<labels.star> LABELS_FRAME=warp \
     HELDOUT_TS=<a,b> MODEL=generalist BUILD_ONLY=1
 "$CRYOET_PYTHON" "$S/scripts/show_2d_picks.py" --stack <TS>.st --tlt <TS>.tlt \
-    --picks <JPROJ>/finetune/labels/<TS>_labels.star --diameter-A <D> --apix <A> --high 30 --out <TS>_labels.png
+    --picks <JPROJ>/finetune/labels/<TS>_labels.star --diameter-A <D> --apix <A> --high 30 --check-labels --out <TS>_labels.png
 ```
-Look at the picture, but **go by the printed numbers**: in crowded cells, correct and shifted circles can look alike. At 0
-degrees **and** at the high tilt, the labels should be many SD darker than their shifted copies, with the darkest point near the
-center. As a guide, on a public in-cell ribosome dataset correct labels gave 10 SD or more on every tilt; labels in the wrong
-frame gave the same at 0 degrees but only 1-4 SD at 30 degrees. Few labels or small particles give lower values.
+Run it on every labeled series, or at least on every training source. **The verdict decides, and a bad one stops the workflow:**
+- `OK` (exit 0): go on.
+- `STOP, do not train` (exit 3): do not submit training. Show the user the picture and the reason, and fix the labels first.
+- `CANNOT TELL` (exit 4): too few labels to measure. Look at the picture with the user and let them decide.
+
+It compares the labels with shifted copies at 0 degrees **and** at a high tilt, because a wrong frame looks perfect at 0 degrees and
+trains without any error. By eye, correct and shifted circles can look alike in crowded cells. The cutoffs are working values from
+one in-cell ribosome dataset; for very small particles a `STOP` for "no clear signal" may only mean they are too faint to measure.
 
 | what you find | likely cause |
 |---|---|
@@ -73,12 +78,45 @@ One GPU; about 1 hour on an A100 with default settings. Ask before submitting. T
 | `MODEL` | **required choice.** `generalist` (= `JOLT_WEIGHTS`) for ribosome-like particles near 10 A/px; `resnet16` (stock Topaz) is the usual start for anything else, though the two starts have not been compared there; or a `.sav` path |
 | pixel size | tilt stacks near 10 A/px for ribosome-sized particles. The network sees 91 pixels, about 910 A there |
 | `EPOCHS`, `EPOCH_SIZE` | keep 12 x 1000 steps; too little training was the main weakness of older defaults. Shorter can be enough from the generalist with densely labeled images |
-| `--radius` (via `EXTRA=`) | size of the **label** disc, not the particle: 3 px at 10 A/px, i.e. keep about 30 A at other pixel sizes |
-| `NUM_PARTICLES` | leave unset (1.5 x the labels per image). Set it only if you know the true number per tilt; it must exceed the labels per image. It does not repair sparse labels |
+| `LABEL_RADIUS` | size of the **label** disc, not the particle: 3 px at 10 A/px, i.e. keep about 30 A at other pixel sizes |
+| `NUM_PARTICLES_FACTOR` | leave at 1.5: true particles / labeled particles. Change it only if you know better. It does not repair sparse labels |
 | learning rate, units, minibatch, tilt range, `--select average` | leave at the defaults. Averaging the last epochs is steadier than taking the single best one |
 
 Do not call `topaz train` directly: stock Topaz 0.3.18 miscalculates the class prior for 2D images, and its sampler slows down
-with many labels. `jolt finetune` handles both and normalizes the tilts.
+with many labels. The `finetune` step handles both, and JOLT normalizes the tilts.
+
+### The particle-count setting, and a Topaz bug behind it
+
+Labels are never complete, so Topaz must be told roughly how many particles are really there. Otherwise it treats every
+unlabeled particle as background.
+
+**The user's decision: `NUM_PARTICLES_FACTOR`** = true particles / labeled particles.
+| labels | value |
+|---|---|
+| most visible particles labeled, or unsure | 1.5 (default) |
+| a careful count on a few tilts shows about 1 in 3 labeled | 3 |
+| believed complete | still a little above 1, e.g. 1.1; 1 or less is refused |
+
+It is not a tuning knob: change it because of a count, not to improve a score. It cannot rescue sparse labels.
+
+**Not the user's decision: the Topaz 0.3.18 miscount.** Say this plainly if it comes up, and do not ask the user to choose.
+- Stock Topaz 0.3.18 counts each 2D label disc as a 3D block: (2r + 1) times too many pixels, 7 times at radius 3.
+- JOLT sends Topaz the correct value, but Topaz compares it with its own inflated count. At the default settings it then always
+  looks too small, **whatever the labels**. JOLT stops with "Topaz switched GE-binomial to PN ... raise --num_particles".
+- **Do not follow that advice by guessing.** Topaz trains on the *difference* between the two values. On such an install a factor
+  of 10 acts like 4, without any warning.
+- The `finetune` step measures the miscount in the installed Topaz. If it finds one, it adds exactly the excess to the factor
+  (1.5 becomes 7.5 at radius 3), so the difference is what was intended. It prints a "note:" line. A corrected Topaz gets the
+  plain value. The version number does not tell the two apart: both say 0.3.18.
+- Consequence: the `num_particles` and `pi` in the log and in `jolt.yaml` include the correction. Do not copy them to another
+  run or report them as particle counts. Ignore Topaz's "estimated max precision" and adjusted precision in that case.
+- Running `jolt finetune` by hand: check first with
+  `"$(dirname "$JOLT_TOPAZ_BIN")/python" -c "from topaz.stats import pixels_given_radius as p; print(p(3, 2))"`.
+  29 is correct: use the plain factor. 203 is the bug: use `--num_particles_factor` 7.5 (your factor + 6 at radius 3).
+- Correcting twice would be as wrong as not correcting. The step therefore first asks whether the installed JOLT corrects the count
+  itself (a function named `fix_label_disc_count`; not in JOLT cc5f4fe) and then passes the plain values.
+- After training, the step prints "class prior check": what Topaz trained on, next to what was intended. If they differ, the step
+  fails: do not use those weights. Whoever runs JOLT by hand can check it: pi - p_observed = (factor - 1) x label fraction.
 
 ## 5. Does it beat the starting model? (mandatory)
 
@@ -92,13 +130,16 @@ for m in start ft; do
       WARP_SETTINGS=<settings> TS=<held-out series> RADIUS=8 TOP_K=1200 SEED=0 WEIGHTS="$W"
 done
 ```
-Then score both with `check_picks.py --star <dir>/compare_<m>/joint_optimize/*/*_particles.star --ref <3D labels> ...` and show
+Then score both with `check_picks.py --star <dir>/compare_<m>/joint_optimize/*/*_particles.star --ref <3D labels> --top <N> ...` and show
 the user, side by side: labels found / labels, number of particles, and the shifted control. If the generalist was not the
 starting model but suits the target, add it as a third run.
-- Compare at an **equal number of particles** per tomogram (the best-scored N of each run), and write down which weights file
+- Use **only series that were held out of training**. With a single held-out series the result is indicative, not a decision; say so.
+- Compare at an **equal number of particles** per tomogram (`check_picks.py --top N`,
+  the best-scored N of each run; try two or three values of N), and write down which weights file
   each run used.
 - **Keep the starting model unless the new one clearly finds more.** With two series and few
   labels a small difference is noise; say so.
+- A tie is a common result when the starting weights already know the particle. It is a useful answer: keep the starting weights.
 - Held-out AUPRC in the log is only a sanity check. Its values are low even when training worked (incomplete labels, scored
   per pixel), and they cannot be compared between datasets.
 
@@ -120,7 +161,8 @@ Evidence here is thin, so treat this as a plan to test, and tell the user so.
 
 - Pass them explicitly: `WEIGHTS=<path>` in any project, or `WEIGHTS=finetuned` in the project they were trained in. Once a
   project has fine-tuned weights, `detect` refuses to guess. (`jolt detect_2d` called by hand uses them automatically.)
-- `RADIUS` at detection is the minimum distance between picks, about the particle radius. It is not the training radius.
+- Two different settings are both called `--radius` in JOLT. `LABEL_RADIUS` (`jolt finetune --radius`, 3 px) is the size of the label
+  disc; `RADIUS` (`jolt detect_2d --radius`, 8 px) is the minimum distance between picks, about the particle radius.
 - Check the selection cuts again: thresholds tuned on another picker do not carry over.
 - Weights carry over to the same kind of particle at the same pixel size, on raw tilts. Check them on 2-3 series there too.
 - A `.sav` file is a Python pickle and can run code when loaded: use only files from a source you trust.
@@ -130,7 +172,8 @@ Evidence here is thin, so treat this as a plan to test, and tell the user so.
 | symptom | cause and check |
 |---|---|
 | stops: "p_observed = 0" | image names and labels do not match |
-| stops: switched from GE-binomial to PN | `NUM_PARTICLES` too low; unset it |
+| stops: switched from GE-binomial to PN | `jolt finetune` was run by hand with stock Topaz 0.3.18, which counts label pixels (2r + 1) times too high and then rejects JOLT's correct value. The skill's `finetune` step measures this and cancels it; use that step. By hand: `--num_particles_factor 7.5` at radius 3 |
+| the log shows a large `num_particles` and `pi` | expected with that Topaz: they include the correction (see the "note:" line) |
 | loss saturates within a few steps | tilts not normalized: someone bypassed `jolt finetune` |
 | held-out AUPRC flat from the start | suspect label positions first (section 3) |
 | much slower than about an hour | the log does not mention the fast sampler (needs Topaz 0.3.18), or training ran on the CPU |

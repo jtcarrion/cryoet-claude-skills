@@ -186,9 +186,10 @@ Follow `references/finetuning.md`. In short, and in this order:
    alignment); has the generalist been tried? If it has not and the particle is ribosome-like, propose that first. Warn
    that a few sparse labels can make picking worse.
 2. **Import** the project (`submit_jolt.sh import`), then **check the labels**: `submit_jolt.sh finetune ... BUILD_ONLY=1`
-   and `show_2d_picks.py` on `finetune/labels/`: its printed contrast must hold at 0 degrees and at high tilt.
+   and `show_2d_picks.py --check-labels` on `finetune/labels/`. **On `STOP`, do not train**: show the user why and fix the labels.
 3. **Train**: `submit_jolt.sh finetune JPROJ= LABELS_3D=|LABELS_2D= HELDOUT_TS= MODEL=generalist|resnet16` (1 GPU, about an
-   hour; ask first). Leave the other settings at their defaults.
+   hour; ask first). Leave the other settings at their defaults. A "note:" about a Topaz pixel miscount is expected: the
+   step cancels a known Topaz 0.3.18 bug. Never answer "raise --num_particles" by guessing a number (`finetuning.md`, section 4).
 4. **Compare** with the starting model on the held-out series, through JOLT, in separate projects with the same settings
    and raw counts. Keep the starting model unless the new one clearly wins.
 5. **Use** the weights explicitly (`WEIGHTS=<path>` or `WEIGHTS=finetuned`) and record the choice in `decisions`.

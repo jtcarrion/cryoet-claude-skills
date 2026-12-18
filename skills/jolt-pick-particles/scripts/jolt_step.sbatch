@@ -17,7 +17,7 @@
 #            LABELS_3D=<star> (tomogram px at the tilt-stack pixel size; LABELS_FRAME=warp|teamtomo) or LABELS_2D=<star>
 #            (raw-tilt px), HELDOUT_TS=a,b (required, must have labels), EXCLUDE_TS, MODEL (required: generalist =
 #            JOLT_WEIGHTS, for ribosome-like particles | resnet16 = stock Topaz | a .sav file), EPOCHS, EPOCH_SIZE, MAX_ABS_ANGLE,
-#            NUM_PARTICLES, SEED (0), BUILD_ONLY=1 (build and check the training data, no training)
+#            NUM_PARTICLES_FACTOR (1.5) or NUM_PARTICLES, LABEL_RADIUS (3 px, the label disc), SEED (0), BUILD_ONLY=1 (build and check the training data, no training)
 #  dog:      2D picks with the DoG picker instead of Topaz (CPU; DOGPICK_BIN from install_dogpick.sh), written to
 #            <JPROJ>/dog_picks/<TS>/<TS>_picks.star. DOG_MODE=tilt (DIAMETER=<A>) | pyramid (BLOB="D or DMIN:DMAX ..."
 #            and/or RING="DIN/DOUT ...", A, space separated), DOG_TOP_K (1200, shared by all shapes), APIX (default: MRC
@@ -148,6 +148,42 @@ print((((cfg.get("commands") or {}).get("finetune") or {}).get("outputs") or {})
 EOF
 }
 
+topaz_disc_ratio() {   # topaz_disc_ratio <radius>: how many times too large Topaz counts a 2D label disc (1 = correct)
+  # Topaz 0.3.18 counts 2D discs as 3D blocks, (2r+1)x too many pixels. JOLT passes the correct class prior, but Topaz then
+  # compares it with its own inflated label fraction and refuses to train. Measured, not assumed: some installs are fixed.
+  local py; py="$(dirname "${JOLT_TOPAZ_BIN:-$(command -v topaz)}")/python"
+  [ -x "$py" ] || { echo "ERROR: no python next to Topaz ($py); set JOLT_TOPAZ_BIN" >&2; return 1; }
+  "$py" - "$1" <<'EOF'
+import sys
+from topaz.stats import pixels_given_radius
+r = int(sys.argv[1])
+true = sum(x * x + y * y <= r * r for x in range(-r, r + 1) for y in range(-r, r + 1))
+print("%g" % (pixels_given_radius(r, 2) / true))
+EOF
+}
+
+jolt_fixes_disc() {   # true if this JOLT corrects Topaz's label count itself (then nothing may be corrected here)
+  python -c 'import sys; from jolt import _topaz_train as t; sys.exit(not hasattr(t, "fix_label_disc_count"))' 2>/dev/null
+}
+
+check_prior() {   # check_prior <factor>: did Topaz train on (factor - 1) x the true label fraction?
+  python - "$JPROJ/finetune/train/topaz_train.log" "$JPROJ/finetune/finetune.log" "$1" "${NUM_PARTICLES:-}" <<'EOF'
+import re, sys
+topaz, log = open(sys.argv[1]).read(), open(sys.argv[2]).read()
+obs = re.findall(r"^#?\s*\d+\ttrain\t([\d.eE+-]+)", topaz, re.M)
+pi = re.findall(r"^# pi = ([\d.eE+-]+)", topaz, re.M)
+lab = re.findall(r"class prior: ([\d.]+) labels per training.*?label fraction ~([\d.]+)", log)
+if not (obs and pi and lab):
+    sys.exit("WARNING: could not read the class prior from the logs; check it by hand (references/finetuning.md)")
+per_image, frac = map(float, lab[-1])
+factor = float(sys.argv[4]) / per_image if sys.argv[4] else float(sys.argv[3])
+got, want = float(pi[-1]) - float(obs[-1]), (factor - 1) * frac
+print("class prior check: Topaz trained on %.5f, intended %.5f" % (got, want))
+if abs(got - want) > 0.05 * want + 1e-5:
+    sys.exit("ERROR: these differ, so the model was trained with the wrong particle density. Do not use these weights.")
+EOF
+}
+
 do_finetune() {
   if { [ -n "${LABELS_3D:-}" ] && [ -n "${LABELS_2D:-}" ]; } || [ -z "${LABELS_3D:-}${LABELS_2D:-}" ]; then
     echo "ERROR: give exactly one of LABELS_3D= or LABELS_2D=" >&2; return 2; fi
@@ -164,13 +200,31 @@ do_finetune() {
   [ -n "${EPOCHS:-}" ] && a+=(--epochs "$EPOCHS")
   [ -n "${EPOCH_SIZE:-}" ] && a+=(--epoch_size "$EPOCH_SIZE")
   [ -n "${MAX_ABS_ANGLE:-}" ] && a+=(--max_abs_angle "$MAX_ABS_ANGLE")
-  [ -n "${NUM_PARTICLES:-}" ] && a+=(--num_particles "$NUM_PARTICLES")
+  local ratio r="${LABEL_RADIUS:-3}" fac="${NUM_PARTICLES_FACTOR:-1.5}"
+  case "${EXTRA:-}" in *--radius*|*--num_particles*) echo "ERROR: use LABEL_RADIUS, NUM_PARTICLES or NUM_PARTICLES_FACTOR, not EXTRA" >&2; return 2 ;; esac
+  [ -n "${LABEL_RADIUS:-}" ] && a+=(--radius "$r")
+  if jolt_fixes_disc; then ratio=1; echo "note: this JOLT corrects Topaz's label count itself"
+  else ratio="$(topaz_disc_ratio "$r")" || return 2; fi
+  if [ "$ratio" = 1 ]; then
+    if [ -n "${NUM_PARTICLES:-}" ]; then a+=(--num_particles "$NUM_PARTICLES")
+    elif [ -n "${NUM_PARTICLES_FACTOR:-}" ]; then a+=(--num_particles_factor "$fac"); fi
+  elif [ -n "${NUM_PARTICLES:-}" ]; then
+    echo "ERROR: this Topaz miscounts label pixels (${ratio}x); NUM_PARTICLES cannot be corrected for that. Use" >&2
+    echo "       NUM_PARTICLES_FACTOR=<true particles / labeled particles> instead (default 1.5)." >&2; return 2
+  else
+    # Topaz trains on (prior - its own label fraction): raising the factor by ratio-1 gives exactly the intended value
+    fac="$(awk -v f="$fac" -v q="$ratio" 'BEGIN{printf "%g", f + q - 1}')"
+    echo "note: this Topaz counts label pixels ${ratio}x too high; passing factor $fac = ${NUM_PARTICLES_FACTOR:-1.5} + $ratio - 1 to cancel it."
+    echo "      The 'num_particles' and 'pi' printed below include this correction."
+    a+=(--num_particles_factor "$fac")
+  fi
   if [ "${BUILD_ONLY:-0}" = 1 ]; then a+=(--dry_run)
   elif [ "$(n_gpus)" = 0 ]; then echo "ERROR: no GPU visible: training on the CPU is impractical (BUILD_ONLY=1 works without one)" >&2; return 2; fi
   echo "tilt-stack pixel size(s): $(pixel_sizes) A"
   echo "+ jolt finetune $JPROJ ${a[*]} ${OW[*]} ${XF[*]}"
   jolt finetune "$JPROJ" "${a[@]}" "${OW[@]}" "${XF[@]}" || return 1
   [ "${BUILD_ONLY:-0}" = 1 ] && return 0
+  check_prior "${NUM_PARTICLES_FACTOR:-1.5}" || return 1
   echo "fine-tuned weights: $(finetuned_weights)"
   echo "Next: score them against the starting model on the held-out series before using them (references/finetuning.md)."
 }
@@ -236,7 +290,7 @@ do_filter() {
   local out="${OUT:-$JPROJ/particles_${tag}.star}"
   echo "+ jolt filter $in -o $out ${a[*]} ${XF[*]}"
   jolt filter "$in" -o "$out" "${a[@]}" "${XF[@]}"; local rc=$?
-  [ $rc = 0 ] && [ -f "${out%.*}.json" ] && cat "${out%.*}.json"   # per-gate removal counts
+  [ $rc = 0 ] && [ -f "${out%.*}.json" ] && { cat "${out%.*}.json"; echo; }   # per-gate removal counts
   return $rc
 }
 
