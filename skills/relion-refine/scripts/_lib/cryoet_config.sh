@@ -46,7 +46,7 @@ cryoet_have() {
     imod)      [ -n "${IMOD_DIR:-}" ] || command -v tiltalign >/dev/null 2>&1 ;;
     noise2map) [ -n "${NOISE2MAP_BIN:-}" ] ;;
     calc_level) [ -n "${CALC_LEVEL_REPO:-}" ] && [ -d "${CALC_LEVEL_REPO}" ] ;;
-    jolt)      [ "${JOLT_ENABLED}" = yes ] ;;
+    jolt)      [ "${JOLT_ENABLED}" = yes ] && { [ -n "${JOLT_ENV:-}" ] || command -v jolt >/dev/null 2>&1; } ;;
     *) cryoet_die "cryoet_have: unknown stage '$1'" ;;
   esac
 }
@@ -91,6 +91,8 @@ cryoet_activate() {
     tomodrgn) _cryoet_source_env "${TOMODRGN_ENV:-}" || return 1
               command -v tomodrgn >/dev/null 2>&1 || { cryoet_die "tomodrgn not on PATH"; return 1; } ;;
     teamtomo) _cryoet_source_env "${TEAMTOMO_ENV:-}" ;;
+    jolt)     _cryoet_source_env "${JOLT_ENV:-}" || return 1
+              command -v jolt >/dev/null 2>&1 || { cryoet_die "jolt not on PATH after activation"; return 1; } ;;
     *) cryoet_die "cryoet_activate: unknown stage '$1'" ;;
   esac
 }

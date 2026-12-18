@@ -102,3 +102,9 @@ Each entry: the rule, the symptom if you get it wrong, and the check. Concrete n
 - Memory: the #SBATCH defaults (200-300 G) suit ~4k detectors and 10 A tomograms; lower with `submit_chain.sh --mem`
   where nodes are smaller. Rough scale for ~90 series of 4k images on 4 GPUs: fs_ctf minutes, patch alignment
   minutes, AreTomo3 hours, ts_ctf ~10 min, ts_reconstruct at 10 A with deconv ~15 min.
+
+- **XML thickness placeholder.** The tilt-series XMLs keep `DimensionsAngstrom` Z at a placeholder (`..., 1` A) after
+  `ts_reconstruct`; the real thickness is only written by some later steps (e.g. M). Tools that derive the Warp volume
+  center from the XML (e.g. older JOLT `--output_frame warp`) then place z around 0 instead of NZ/2. Symptom: external
+  3D coordinates sit at the tomogram edge / half outside it. Check: `grep -o 'DimensionsAngstrom="[^"]*"' <ts>.xml`.
+  Do not hand-edit the baseline XMLs; fix the consumer (or its output), and say which in the project record.

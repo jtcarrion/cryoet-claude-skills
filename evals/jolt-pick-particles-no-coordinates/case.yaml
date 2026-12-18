@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: jolt-pick-particles-no-coordinates
+context:
+  scaffold_script: fixture.sh
