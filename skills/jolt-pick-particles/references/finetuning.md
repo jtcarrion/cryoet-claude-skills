@@ -82,6 +82,10 @@ One GPU; about 1 hour on an A100 with default settings. Ask before submitting. T
 | `NUM_PARTICLES_FACTOR` | leave at 1.5: true particles / labeled particles. Change it only if you know better. It does not repair sparse labels |
 | learning rate, units, minibatch, tilt range, `--select average` | leave at the defaults. Averaging the last epochs is steadier than taking the single best one |
 
+**A seed does not make training repeatable.** Topaz 0.3.18 draws its training crops from an unseeded random generator, so two runs
+with the same `SEED` give slightly different weights. Keep the `.sav` file you used; do not count on recreating it. Small
+differences between two models can be this alone: train twice before claiming one setting beats another.
+
 Do not call `topaz train` directly: stock Topaz 0.3.18 miscalculates the class prior for 2D images, and its sampler slows down
 with many labels. The `finetune` step handles both, and JOLT normalizes the tilts.
 

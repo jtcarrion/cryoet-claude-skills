@@ -17,7 +17,7 @@
 #            LABELS_3D=<star> (tomogram px at the tilt-stack pixel size; LABELS_FRAME=warp|teamtomo) or LABELS_2D=<star>
 #            (raw-tilt px), HELDOUT_TS=a,b (required, must have labels), EXCLUDE_TS, MODEL (required: generalist =
 #            JOLT_WEIGHTS, for ribosome-like particles | resnet16 = stock Topaz | a .sav file), EPOCHS, EPOCH_SIZE, MAX_ABS_ANGLE,
-#            NUM_PARTICLES_FACTOR (1.5) or NUM_PARTICLES, LABEL_RADIUS (3 px, the label disc), SEED (0), BUILD_ONLY=1 (build and check the training data, no training)
+#            NUM_PARTICLES_FACTOR (1.5) or NUM_PARTICLES, LABEL_RADIUS (3 px, the label disc), SEED (0; does not make training repeatable), BUILD_ONLY=1 (build and check the training data, no training)
 #  dog:      2D picks with the DoG picker instead of Topaz (CPU; DOGPICK_BIN from install_dogpick.sh), written to
 #            <JPROJ>/dog_picks/<TS>/<TS>_picks.star. DOG_MODE=tilt (DIAMETER=<A>) | pyramid (BLOB="D or DMIN:DMAX ..."
 #            and/or RING="DIN/DOUT ...", A, space separated), DOG_TOP_K (1200, shared by all shapes), APIX (default: MRC
