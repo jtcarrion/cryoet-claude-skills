@@ -51,6 +51,7 @@ JOLT_ENV=""                       # activation for JOLT (activate script / conda
 JOLT_WEIGHTS=""                   # Topaz-Tilt generalist weights (.sav, Zenodo 10.5281/zenodo.24144234)
 JOLT_REPO=""                      # local clone of github.com/jtcarrion/jolt (records the installed commit)
 JOLT_TOPAZ_BIN=""                 # topaz executable in its own env; only needed when JOLT_ENV has no activate script
+DOGPICK_BIN=""                    # DoG particle picker, an alternative to Topaz for JOLT's 2D picks (install_dogpick.sh prints it)
 
 ## --- Microscope fallback ---------------------------------------------------
 MICROSCOPE_CS_MM=""               # used only when Cs cannot be read from the data (Warp XML / STAR) or a flag

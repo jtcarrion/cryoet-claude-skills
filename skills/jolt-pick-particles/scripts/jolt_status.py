@@ -7,7 +7,7 @@ Columns: 2D picks, MLESAC candidates after the likelihood gate, 3D points, parti
 status, pick noise sigma (px), refined .xf written, FOM status, output frame, max |refined shift change| (px), and
 with --fom the particles kept at each FOM cut (to show the user counts before choosing a filter).
 Flags tilt series that need attention: an error, BA not ok, FOM fallback, 0 particles (if the MLESAC likelihood
-gate passed 0 candidates, suspect a too-small --mlesac_search_radius), no refined .xf, or a missing run_status.json.
+gate passed 0 candidates, suspect a too-small --search_radius), no refined .xf, or a missing run_status.json.
 Read-only. Exit 0 = every series ok, 1 = some need attention, 2 = nothing found.
 """
 import argparse
@@ -127,7 +127,7 @@ def main():
         if r["fom_status"] not in (None, "ok"):
             why.append("FOM %s" % r["fom_status"])
         if st and not r["particles"]:
-            why.append("0 particles" + (" (likelihood gate passed 0: --mlesac_search_radius too small?)"
+            why.append("0 particles" + (" (likelihood gate passed 0: search radius too small?)"
                                         if r["after_lik_gate"] == 0 else ""))
         if st and not r["xf"]:
             why.append("no refined .xf (keeps the input alignment)")

@@ -302,6 +302,7 @@ def main():
         radii = [float(r) for r in a.radii.split(",")]
         rs = sorted(set(refs) & set(series)) if a.ts else sorted(refs)
         n_lab = int(sum(len(refs[s]["xyz"]) for s in rs))
+        n_lab_p = int(sum(len(refs[s]["xyz"]) for s in rs if s in picks))
         n_pk = int(sum(len(picks[s]["xyz"]) for s in rs if s in picks))
         missing = [s for s in rs if s not in picks]
         extra = [s for s in series if s not in refs]
@@ -332,7 +333,10 @@ def main():
                   "one-to-one %d; ~%d beyond chance)   precision %d / %d = %.1f%%"
                   % (r, x["rec"], n_lab, pct(x["rec"], n_lab), x["m11"], x["rec_c"], n_lab, pct(x["rec_c"], n_lab),
                      x["m11_c"], x["m11"] - x["m11_c"], x["prec"], n_pk, pct(x["prec"], n_pk)))
-        report["reference_test"] = {"n_labelled": n_lab, "n_picks": n_pk, "series": rs, "missing": missing,
+            if missing:
+                print("      in the %d picked series only: recall %d / %d = %.1f%%"
+                      % (len(rs) - len(missing), x["rec"], n_lab_p, pct(x["rec"], n_lab_p)))
+        report["reference_test"] = {"n_labelled": n_lab, "n_labelled_picked_series": n_lab_p, "n_picks": n_pk, "series": rs, "missing": missing,
                                     "by_radius": {str(r): res[r] for r in radii}, "shift_A": a.shift_A}
 
     if a.write:
@@ -349,7 +353,8 @@ def main():
             c, cmin = contrast(t, v, h, core, shell)
             cz = (c - mu) / sd
             n_all += len(v); n_out += int((~np.isfinite(cz)).sum())
-            gold = np.isfinite(cmin) & (cmin < a.gold_z)
+            cz, cmin = (np.where(np.isfinite(x), x, np.inf) for x in (cz, cmin))   # unmeasurable: never kept, not gold
+            gold = cmin < a.gold_z
             n_gold += int(gold.sum())
             ok = np.isfinite(cz) & (cz <= a.max_cz) & (~gold if a.drop_gold else True)
             for i in np.nonzero(ok)[0]:

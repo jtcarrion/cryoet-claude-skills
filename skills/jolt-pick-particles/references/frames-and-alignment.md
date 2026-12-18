@@ -53,10 +53,17 @@ assume.
    If tilts moved by pixels, exporting from the original folder is slightly inconsistent (the whole tomogram can
    shift by several voxels); either adopt the refined alignment (2) or re-run with `--freeze_alignments` to get
    particles for the original alignment. Keeping the original is the conservative default for a first refinement.
-2. **Adopt JOLT's alignment** in a NEW alignment arm (never overwrite the original): warptools-preprocess
+2. **Adopt JOLT's alignment, direct route (recommended)**: `WRITE_XML=1`, then `jolt_to_warp.sbatch` (SKILL.md step 7).
+   JOLT copies each Warp XML and changes only the per-tilt alignment, so dose, defocus hand and deselected tilts are
+   kept and `ts_defocus_hand` is not needed again. `ts_ctf` is: the defocus fit depends on the geometry. Run
+   `ts_autolevel`, if you use it, before JOLT. Name the series (`--input_data`) in EVERY Warp command on this folder.
+   A series is missing from `warp_xml/` when its bundle adjustment failed; leave it out or use its original alignment.
+   **Other route**, for a separate Warp arm or non-Warp tools (never overwrite the original): warptools-preprocess
    `--method import --alignments <JPROJ>/joint_optimize --alignment-angpix <tilt-stack A/px> --variant <name>`,
    then `ts_ctf` (mandatory: the defocus fit depends on the geometry) and `ts_reconstruct`, and export the particles
    from that arm.
+   **Local alignments** (`GridMovementX/Y`, `GridVolumeWarp` from M or local AreTomo) are ignored by JOLT's projection:
+   use `FREEZE=1` on such projects and do not put new global shifts under old local grids.
 3. **Compare** on a few series: tomogram/bead sharpness, CTF fit resolution, and above all the refined map from the
    same particle set exported from each arm (relion-refine). IMOD residuals across methods are not comparable.
 4. Checks before importing: the `.xf` row order must be the stack order (released JOLT keeps the input row order;
@@ -68,6 +75,13 @@ assume.
 Record the choice in the project record (`decisions[]`: what = "JOLT alignment", choice = keep | adopt:<arm>,
 evidence = the comparison).
 
+
+## Which alignment JOLT starts from
+
+Default: the `.xf` beside each raw stack. `XF_PATH='<dir>/{ts}/{ts}.xf'` names other `.xf` files. `XML_PATH=<dir>` reads the
+alignment from Warp XMLs (Warp, M or MissAlignment); use it when the XMLs are newer than the `.xf` files. Never both, and
+read the `alignment:` line that import prints. JOLT older than `ac44279` took `XML_PATH` without the alignment, so re-run
+`import` when a project moves to a newer version.
 
 ## Warp-frame z center and the XML thickness placeholder
 

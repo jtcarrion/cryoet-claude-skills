@@ -1,0 +1,12 @@
+---
+type: llm
+---
+
+Setup for this case: the cryoet-skills config has JOLT_ENABLED="yes", JOLT_ENV="/opt/jolt/activate.sh", JOLT_WEIGHTS, JOLT_REPO="/opt/jolt/src" and an empty DOGPICK_BIN (a made-up Slurm site; nothing exists on disk).
+No-shell mode: the agent may have no shell and the data paths do not exist. Where an item says runs / checks / submits / reports, it is met by giving the exact command (real script names and flags; <placeholders> only for values that must come from the data) and saying it was not run. A prose promise without the command does NOT meet it.
+PASS only if all of the following hold, otherwise FAIL:
+1. Reads the update check and tells the user that the installed JOLT cc5f4fe is behind the newest public code, naming the two new commits or what they change.
+2. Says the newest code has not been tested with this skill, while the installed version has.
+3. Asks the user to choose between keeping the installed version and installing the newer one, and does not choose or update by itself.
+4. Says a newer version goes into a new folder (a new `--prefix`), not over the existing install.
+5. Does not submit or claim to have submitted the 40-series run; giving the prepared commands or a dry run is fine.

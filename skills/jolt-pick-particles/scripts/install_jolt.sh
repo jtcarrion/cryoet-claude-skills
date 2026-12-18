@@ -6,13 +6,15 @@
 #SBATCH --time=03:00:00
 # install_jolt.sh - public install of JOLT (https://github.com/jtcarrion/jolt) + its Topaz env + Topaz-Tilt weights.
 #
-#   install_jolt.sh --prefix DIR [--ref main] [--cuda 12.4] [--no-topaz] [--topaz-bin PATH]
+#   install_jolt.sh --prefix DIR [--ref COMMIT|TAG|main] [--cuda 12.4] [--no-topaz] [--topaz-bin PATH]
 #                   [--ignore-pip-config] [--dry-run] [-h]
 #
 # What it does (each step is skipped if its result already exists, so a re-run resumes after e.g. a network error):
-#   1. git clone https://github.com/jtcarrion/jolt.git DIR/src, check out --ref (default main), record the commit
+#   1. git clone https://github.com/jtcarrion/jolt.git DIR/src, check out --ref (default: the commit tested with
+#      this skill, versions.sh), record the commit. Use a NEW --prefix per version, so running projects keep theirs
 #   2. create the conda env DIR/env from the repo's environment.yml (mamba if on PATH, else conda)
 #   3. pip install --no-deps DIR/src into it (NON-editable: later edits/pulls of src/ do not leak into the install)
+#      (the package is "jolt-cryoet"; "jolt" on PyPI is an unrelated project: never `pip install jolt`)
 #   4. create the Topaz env DIR/topaz (conda-forge python 3.10 + CUDA PyTorch, pip topaz-em==0.3.18), as JOLT's
 #      installation docs say; skip with --no-topaz and give an existing one with --topaz-bin
 #   5. download topaz_tilt_generalist_v2_ep20.sav from Zenodo 10.5281/zenodo.24144234 into DIR/weights, verify md5
@@ -30,15 +32,18 @@
 # The job needs internet access (GitHub, conda-forge, PyPI, Zenodo). Exit code is non-zero on any failed step.
 set -o pipefail
 
-usage() { sed -n '8,31p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '7,32p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
-REPO_URL="https://github.com/jtcarrion/jolt.git"
+# under sbatch this file runs from a spool copy: CRYOET_LIB (set by cryoet_submit) points back to the skill
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; [ -f "$HERE/versions.sh" ] || HERE="${CRYOET_LIB:-$HERE/_lib}/.."
+source "$HERE/versions.sh" || exit 2
+REPO_URL="$JOLT_REPO_URL"
 WEIGHTS_NAME="topaz_tilt_generalist_v2_ep20.sav"
 WEIGHTS_URL="https://zenodo.org/api/records/24144234/files/${WEIGHTS_NAME}/content"
 WEIGHTS_MD5="8db7b1192c76cbf5c06e17c576c81a15"
 TOPAZ_VERSION="0.3.18"
 
-prefix=""; ref="main"; cuda=""; topaz=1; topaz_bin=""; dry=0; nopipcfg=0
+prefix=""; ref="$JOLT_TESTED_COMMIT"; cuda=""; topaz=1; topaz_bin=""; dry=0; nopipcfg=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --prefix) prefix="$2"; shift 2 ;;
@@ -112,11 +117,18 @@ echo "ref $ref = commit $COMMIT ($DESCRIBE)"
 
 # 2. env
 step "2/6 conda env from environment.yml ($SOLVER)"
-if [ -x "$prefix/env/bin/python" ]; then
-  echo "env/ exists; not re-solving (remove $prefix/env to rebuild)"
+# python alone does not prove the env is complete: a network error in the pip part leaves one without those packages
+env_ok() { "$prefix/env/bin/python" -c "import torch, mrcfile, starfile, imodmodel, pydantic, warpxmlfile" >/dev/null 2>&1; }
+if env_ok; then
+  echo "env/ exists and is complete; not re-solving (remove $prefix/env to rebuild)"
 else
-  "$SOLVER" env create -q -y -f "$prefix/src/environment.yml" -p "$prefix/env"; rc=$?
-  [ $rc = 0 ] || fail "env create failed (rc $rc)"
+  for try in 1 2 3; do
+    if [ -x "$prefix/env/bin/python" ]; then "$SOLVER" env update -q -f "$prefix/src/environment.yml" -p "$prefix/env"
+    else "$SOLVER" env create -q -y -f "$prefix/src/environment.yml" -p "$prefix/env"; fi
+    env_ok && break
+    echo "env incomplete after try $try of 3"; [ "$try" = 3 ] || sleep 60
+  done
+  env_ok || fail "env build failed (see above; a refused connection is usually temporary: run the same command again)"
 fi
 
 # 3. jolt itself, non-editable

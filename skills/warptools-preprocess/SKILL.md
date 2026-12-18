@@ -150,7 +150,8 @@ whatever folder its source points at). Never point a job at a write-protected ma
 `DIR/<series>/<series>.xf + .tlt`. `A` = the pixel size the .xf shifts were computed at (ask; verify by round-trip).
 Step 4 prints .xf/.tlt/tomostar row counts per series; mismatches mean dropped tilts (cutviews) or the wrong file.
 <!-- TODO(jolt-preprint) -->
-JOLT alignments (optional, unreleased): only if `cryoet_have jolt`; otherwise say JOLT is not enabled and skip. JOLT
+JOLT alignments (optional, pre-release): only if `cryoet_have jolt`; otherwise say JOLT is not enabled and skip. The
+direct route is jolt-pick-particles' `WRITE_XML=1` + `jolt_to_warp.sbatch` (no import). For a separate arm, JOLT also
 writes per-series `.xf`/`.tlt` in the layout above; import them exactly like IMOD's, then check the row ORDER (first/last
 .tlt angle vs the stack order) before trusting residuals.
 

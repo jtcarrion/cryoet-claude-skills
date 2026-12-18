@@ -59,6 +59,7 @@ row chimerax-figures ok "writes .cxc bundles to open in ChimeraX anywhere${CHIME
 probe calc_level "  calc_level (contours)"
 probe noise2map "  noise2map"
 probe jolt      jolt-pick-particles
+[ -n "${DOGPICK_BIN:-}" ] && { [ -x "$DOGPICK_BIN" ] && row "  dogpick" ok "$DOGPICK_BIN" || row "  dogpick" FAIL "DOGPICK_BIN not executable: $DOGPICK_BIN"; }
 [ "${JOLT_ENABLED:-no}" = yes ] && [ -n "${JOLT_WEIGHTS:-}" ] && [ ! -s "$JOLT_WEIGHTS" ] && row "  jolt weights" FAIL "JOLT_WEIGHTS not found: $JOLT_WEIGHTS"
 if [ $q = 1 ]; then echo "${avail[*]}"; else
   echo "config: $CRYOET_SKILLS_CONFIG"; printf '%s\n' "${report[@]}"; fi

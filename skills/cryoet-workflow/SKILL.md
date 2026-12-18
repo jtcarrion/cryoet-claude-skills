@@ -72,7 +72,8 @@ Agree the plan with the user before any compute. The stage graph and what each n
 - **Picking.** Ask first whether the user already has coordinates (a STAR from any picker or a published set, its
   pixel size and tomogram frame). If not, offer a picking route:
   - **jolt-pick-particles** (when `check_config.sh` shows it `ok`): recommended for abundant targets the Topaz-Tilt
-    weights cover. Joint 3D picking, with optional refinement of the tilt-series alignment.
+    weights cover; its DoG picker route covers other particles of known size. Joint 3D picking, with optional
+    refinement of the tilt-series alignment. It checks for new JOLT code before each run; the user decides.
   - **tm-pick-particles** (needs WarpTools): a KNOWN structure with a map (EMDB or own), run with a positive control
     and null templates; the right route to look for a specific complex.
   - Otherwise an external picker (crYOLO, topaz, ...) and its STAR.
