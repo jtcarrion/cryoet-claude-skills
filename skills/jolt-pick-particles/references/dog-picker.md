@@ -15,7 +15,7 @@ The user chooses; give this table and a recommendation.
 | hollow particle (apoferritin, capsid, chaperonin end view) | `DOG_MODE=pyramid RING="DIN/DOUT"` | a ring matches its shape |
 | several sizes, or size uncertain | `DOG_MODE=pyramid BLOB="DMIN:DMAX"`, and compare with `tilt` | searches a range |
 | no GPU, or a quick first look | DoG | runs on CPU |
-| labeled particles and a crowded sample | fine-tuned Topaz (outside this skill) | fine-tuned Topaz clearly beats DoG in crowded cells |
+| labeled particles and a crowded sample | fine-tuned Topaz (`finetuning.md`) | fine-tuned Topaz clearly beats DoG in crowded cells |
 
 - Never switch from Topaz to DoG silently because Topaz or its weights are missing: say so and ask.
 - Very small targets in crowded cells, such as nucleosomes, are near chance with every picker tested. Say this before

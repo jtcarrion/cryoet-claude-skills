@@ -70,7 +70,8 @@ Agree the plan with the user before any compute. The stage graph and what each n
 - Leave out stages whose software is `skip`. tomoDRGN, TeamTomo, M and ChimeraX are all optional; the minimum
   useful chain is warptools-preprocess -> relion-refine.
 - **Picking.** Ask first whether the user already has coordinates (a STAR from any picker or a published set, its
-  pixel size and tomogram frame). If not, offer a picking route:
+  pixel size and tomogram frame). If not, offer a picking route; load **pick-particles** when the user is
+  unsure which fits or asks what 2D picking is:
   - **jolt-pick-particles** (when `check_config.sh` shows it `ok`): recommended for abundant targets the Topaz-Tilt
     weights cover; its DoG picker route covers other particles of known size. Joint 3D picking, with optional
     refinement of the tilt-series alignment. It checks for new JOLT code before each run; the user decides.

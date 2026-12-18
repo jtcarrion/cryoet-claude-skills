@@ -4,7 +4,7 @@
 #   submit_jolt.sh STEP [--gpus N] [--time T] [--mem M] [--cpus C] [--after JOBID] [--log-dir DIR]
 #                       [--project CRYOET_PROJECT] [--dry-run] KEY=VALUE ...
 #
-# STEP     dog (CPU, DoG 2D picks) | import (CPU) | detect (GPU, jolt detect_2d) | optimize (GPU, jolt joint_optimize) | filter (CPU)
+# STEP     finetune (1 GPU, or CPU with BUILD_ONLY=1; never part of 'all') | dog (CPU, DoG 2D picks) | import (CPU) | detect (GPU, jolt detect_2d) | optimize (GPU, jolt joint_optimize) | filter (CPU)
 #          PICKER=dog: all = dog -> import -> optimize -> filter (2D picks from the DoG picker instead of Topaz)
 #          | all = import (only if WARP_DIR= is given) -> detect -> optimize -> filter, chained with afterok
 #            (SCHEDULER=none: one local job that runs the same steps in order and stops at the first failure)
@@ -12,7 +12,7 @@
 #          TOMO_DIMS= or TOMO_REF=; detect takes WEIGHTS/RADIUS/TOP_K/SEED; optimize N_JOBS or JOBS_PER_GPU, OUTPUT_FRAME;
 #          filter MIN_FOM/DEDUP/BORDER/OUT. Unknown keys are passed through untouched.
 # --gpus   detect/optimize, default 1 (jolt uses every visible GPU). Capped by SLURM_MAX_GPUS_PER_JOB.
-# --time   defaults: import 00:30:00, detect 04:00:00, optimize 08:00:00, filter 00:30:00; capped at SLURM_MAX_WALLTIME.
+# --time   defaults: finetune 06:00:00, import 00:30:00, detect 04:00:00, optimize 08:00:00, filter 00:30:00; capped at SLURM_MAX_WALLTIME.
 # --cpus   default 8; optimize: max(8, N_JOBS + 2) (each tilt series process uses one CPU math thread).
 # --after  start only after JOBID succeeded (afterok; Slurm only).
 # --log-dir default <JPROJ>/logs (created). Slurm logs: jolt_<step>_<jobid>.out; local: jolt_step.sbatch.<pid>.log.
@@ -23,9 +23,9 @@ set -o pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 usage() { sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 case "${1:-}" in
-  dog|import|detect|optimize|filter|all) STEP="$1"; shift ;;
+  finetune|dog|import|detect|optimize|filter|all) STEP="$1"; shift ;;
   -h|--help|"") usage; exit 0 ;;
-  *) echo "first argument must be dog, import, detect, optimize, filter or all" >&2; usage >&2; exit 2 ;;
+  *) echo "first argument must be finetune, dog, import, detect, optimize, filter or all" >&2; usage >&2; exit 2 ;;
 esac
 gpus=1; t=""; mem=""; cpus=""; after=""; logdir=""; proj=""; dry=0; kv=()
 while [ $# -gt 0 ]; do
@@ -50,8 +50,8 @@ JPROJ="$(getkv JPROJ)"
 for i in "${!kv[@]}"; do
   k="${kv[$i]%%=*}"; v="${kv[$i]#*=}"
   case "$k" in
-    JPROJ|WARP_DIR|WARP_SETTINGS|TOMO_REF|XML_PATH|XF_PATH|TILTSTACK_PATH|PICKS_2D|OUT|INPUT|OUTPUT_DIR|WEIGHTS|CRYOET_PROJECT)
-      case "$v" in /*|"") ;; *) [ "$k" = WEIGHTS ] && [[ "$v" != */* && "$v" != *.sav ]] || kv[$i]="$k=$(pwd)/$v" ;; esac ;;
+    JPROJ|WARP_DIR|WARP_SETTINGS|TOMO_REF|XML_PATH|XF_PATH|TILTSTACK_PATH|PICKS_2D|OUT|INPUT|OUTPUT_DIR|WEIGHTS|LABELS_3D|LABELS_2D|MODEL|CRYOET_PROJECT)
+      case "$v" in /*|"") ;; *) [[ "$k" = WEIGHTS || "$k" = MODEL ]] && [[ "$v" != */* && "$v" != *.sav ]] || kv[$i]="$k=$(pwd)/$v" ;; esac ;;
   esac
 done
 JPROJ="$(getkv JPROJ)"
@@ -96,7 +96,7 @@ record() {  # record KEY VALUE
 # submit_one STEP_FOR_JOB KIND NGPU DEP -> prints the job id on stdout
 submit_one() {
   local s="$1" kind="$2" ng="$3" dep="$4" tt="$t" c="$cpus" opts="--export=ALL"
-  case "$s" in dog|import|filter) tt="${tt:-00:30:00}" ;; detect) tt="${tt:-04:00:00}" ;; *) tt="${tt:-08:00:00}" ;; esac
+  case "$s" in dog|import|filter) tt="${tt:-00:30:00}" ;; detect) tt="${tt:-04:00:00}" ;; finetune) tt="${tt:-06:00:00}" ;; *) tt="${tt:-08:00:00}" ;; esac
   if [ -n "${SLURM_MAX_WALLTIME:-}" ] && [ "$(secs "$tt")" -gt "$(secs "$SLURM_MAX_WALLTIME")" ]; then
     echo "note: --time $tt exceeds SLURM_MAX_WALLTIME; capped to $SLURM_MAX_WALLTIME" >&2; tt="$SLURM_MAX_WALLTIME"
   fi
@@ -146,7 +146,8 @@ fi
 [ "$dry" = 1 ] && echo "# dry run: nothing submitted. Commands:" >&2
 dep="$after"; first=1
 for s in $steps; do
-  case "$s" in dog|import|filter) kind=cpu; ng=0 ;; *) kind=gpu; ng="$gpus" ;; esac
+  [ "$s" = finetune ] && [ "$(getkv BUILD_ONLY)" = 1 ] && { kind=cpu; ng=0; t="${t:-01:00:00}"; } || case "$s" in
+    dog|import|filter) kind=cpu; ng=0 ;; *) kind=gpu; ng="$gpus" ;; esac
   jid="$(submit_one "$s" "$kind" "$ng" "$dep")" || { [ $first = 1 ] || echo "NOTE: earlier jobs in this chain were already submitted" >&2; exit 1; }
   echo "$s $jid"
   if [ "$dry" != 1 ]; then

@@ -10,9 +10,14 @@
 # Submit through submit_jolt.sh (partition/gres/walltime from the config), or run locally (SCHEDULER=none):
 #   bash jolt_step.sbatch STEP=optimize JPROJ=<jolt project>
 # Parameters are KEY=VALUE arguments (or exported environment variables):
-#   STEP       dog | import | detect | optimize | filter | chain (= import if no jolt.yaml, detect, optimize, filter;
+#   STEP       finetune | dog | import | detect | optimize | filter | chain (= import if no jolt.yaml, detect, optimize, filter;
 #              with PICKER=dog: dog, import, optimize, filter)
 #   JPROJ      JOLT project dir (created by import; holds jolt.yaml, detect_2d/, joint_optimize/)   required
+#  finetune: train Topaz on your own labels (1 GPU; needs an imported JPROJ; read references/finetuning.md first).
+#            LABELS_3D=<star> (tomogram px at the tilt-stack pixel size; LABELS_FRAME=warp|teamtomo) or LABELS_2D=<star>
+#            (raw-tilt px), HELDOUT_TS=a,b (required, must have labels), EXCLUDE_TS, MODEL (required: generalist =
+#            JOLT_WEIGHTS, for ribosome-like particles | resnet16 = stock Topaz | a .sav file), EPOCHS, EPOCH_SIZE, MAX_ABS_ANGLE,
+#            NUM_PARTICLES, SEED (0), BUILD_ONLY=1 (build and check the training data, no training)
 #  dog:      2D picks with the DoG picker instead of Topaz (CPU; DOGPICK_BIN from install_dogpick.sh), written to
 #            <JPROJ>/dog_picks/<TS>/<TS>_picks.star. DOG_MODE=tilt (DIAMETER=<A>) | pyramid (BLOB="D or DMIN:DMAX ..."
 #            and/or RING="DIN/DOUT ...", A, space separated), DOG_TOP_K (1200, shared by all shapes), APIX (default: MRC
@@ -135,8 +140,50 @@ EOF
   return $rc
 }
 
+finetuned_weights() {   # weights recorded in jolt.yaml by jolt finetune
+  python - "$JPROJ/jolt.yaml" <<'EOF'
+import sys, yaml
+cfg = yaml.safe_load(open(sys.argv[1]))
+print((((cfg.get("commands") or {}).get("finetune") or {}).get("outputs") or {}).get("weights") or "")
+EOF
+}
+
+do_finetune() {
+  if { [ -n "${LABELS_3D:-}" ] && [ -n "${LABELS_2D:-}" ]; } || [ -z "${LABELS_3D:-}${LABELS_2D:-}" ]; then
+    echo "ERROR: give exactly one of LABELS_3D= or LABELS_2D=" >&2; return 2; fi
+  [ -n "${HELDOUT_TS:-}" ] || { echo "ERROR: HELDOUT_TS= required: labeled tilt series kept out of training" >&2; return 2; }
+  need finetune --select || return 2   # older JOLT: shorter training and a class prior that was too large
+  local m="${MODEL:-}" a=()
+  [ "$m" = generalist ] && m="${JOLT_WEIGHTS:-}"
+  [ -n "$m" ] || { echo "ERROR: MODEL= required: generalist (needs JOLT_WEIGHTS; ribosome-like particles), resnet16 (stock Topaz) or a .sav file" >&2; return 2; }
+  case "$m" in */*|*.sav) [ -f "$m" ] || { echo "ERROR: starting model not found: $m" >&2; return 2; } ;; esac
+  if [ -n "${LABELS_3D:-}" ]; then a+=(--labels_3d "$LABELS_3D" --labels_frame "${LABELS_FRAME:-warp}"); else a+=(--labels_2d "$LABELS_2D"); fi
+  a+=(--heldout_ts "$HELDOUT_TS" --model "$m" --seed "${SEED:-0}")
+  [ -n "${EXCLUDE_TS:-}" ] && a+=(--exclude_ts "$EXCLUDE_TS")
+  [ -n "${WARP_SETTINGS:-}" ] && a+=(--warp_settings "$WARP_SETTINGS")
+  [ -n "${EPOCHS:-}" ] && a+=(--epochs "$EPOCHS")
+  [ -n "${EPOCH_SIZE:-}" ] && a+=(--epoch_size "$EPOCH_SIZE")
+  [ -n "${MAX_ABS_ANGLE:-}" ] && a+=(--max_abs_angle "$MAX_ABS_ANGLE")
+  [ -n "${NUM_PARTICLES:-}" ] && a+=(--num_particles "$NUM_PARTICLES")
+  if [ "${BUILD_ONLY:-0}" = 1 ]; then a+=(--dry_run)
+  elif [ "$(n_gpus)" = 0 ]; then echo "ERROR: no GPU visible: training on the CPU is impractical (BUILD_ONLY=1 works without one)" >&2; return 2; fi
+  echo "tilt-stack pixel size(s): $(pixel_sizes) A"
+  echo "+ jolt finetune $JPROJ ${a[*]} ${OW[*]} ${XF[*]}"
+  jolt finetune "$JPROJ" "${a[@]}" "${OW[@]}" "${XF[@]}" || return 1
+  [ "${BUILD_ONLY:-0}" = 1 ] && return 0
+  echo "fine-tuned weights: $(finetuned_weights)"
+  echo "Next: score them against the starting model on the held-out series before using them (references/finetuning.md)."
+}
+
 do_detect() {
-  local w="${WEIGHTS:-${JOLT_WEIGHTS:-}}"
+  local w="${WEIGHTS:-${JOLT_WEIGHTS:-}}" ft; ft="$(finetuned_weights)"
+  if [ "${WEIGHTS:-}" = finetuned ]; then
+    [ -n "$ft" ] || { echo "ERROR: WEIGHTS=finetuned, but this project has no fine-tuned weights" >&2; return 2; }
+    w="$ft"
+  elif [ -n "$ft" ] && [ -z "${WEIGHTS:-}" ]; then
+    echo "ERROR: this project has fine-tuned weights. Say which to use: WEIGHTS=finetuned or WEIGHTS=$w" >&2; return 2
+  fi
+  echo "2D weights: $w"
   [ -n "$w" ] || { echo "ERROR: no weights: set JOLT_WEIGHTS in the config (install_jolt.sh downloads them) or WEIGHTS=" >&2; return 2; }
   case "$w" in */*|*.sav) [ -f "$w" ] || { echo "ERROR: weights file not found: $w" >&2; return 2; } ;; esac
   local px; px="$(pixel_sizes)" || return 2
@@ -197,7 +244,7 @@ run_one() {
   local s="$1" rc
   echo; echo "=== $s  $(date '+%F %T')"
   case "$s" in
-    dog) do_dog ;; import) do_import ;; detect) do_detect ;; optimize) do_optimize ;; filter) do_filter ;;
+    finetune) do_finetune ;; dog) do_dog ;; import) do_import ;; detect) do_detect ;; optimize) do_optimize ;; filter) do_filter ;;
     *) echo "ERROR: unknown STEP '$s'" >&2; return 2 ;;
   esac
   rc=$?

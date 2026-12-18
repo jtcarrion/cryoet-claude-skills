@@ -3,6 +3,9 @@
 shifted by two particle diameters (the null). Good picks sit on particles; the shifted ones should look clearly worse.
 Also prints picks per tilt. A full pick budget is NOT evidence of quality: noise fills it too. Picks in the gaps between
 particles mean inverted contrast (dogpick --bright); picks on black dots are gold beads.
+In crowded cells the two can look alike by eye, so for each tilt shown it also prints a measurement over ALL picks: how much
+darker the image is at the picks than at shifted copies (in spreads of those copies; near 0 = no better than chance, negative =
+picks on bright spots), and how far the darkest point of the averaged pick lies from its center (should be near 0).
 
   show_2d_picks.py --stack TS.st --tlt TS.tlt --picks TS_picks.star --diameter-A 250 --out TS_picks.png [--apix 10]
 The images are band-passed for display only. Needs numpy, scipy, mrcfile and matplotlib ($CRYOET_PYTHON).
@@ -28,6 +31,28 @@ def read_picks(path):
         k = cols.index("rlnAutopickFigureOfMerit")
         rows.sort(key=lambda r: -float(r[k]))
     return [(r[i[0]], float(r[i[1]]), float(r[i[2]])) for r in rows]
+
+
+def measure(im, pts, d):
+    """(contrast vs shifted copies in SDs, offset in px of the darkest point of the average pick); None if too few picks."""
+    import numpy as np
+    lo, hi = np.percentile(im, (1, 99))
+    im = np.clip(im, lo, hi)                       # gold beads must not decide
+    h = int(round(0.75 * d))
+    p = np.rint(np.asarray(pts, dtype=float).reshape(-1, 2)).astype(int)
+    def mean_at(dx, dy):
+        x, y = p[:, 0] + dx, p[:, 1] + dy
+        ok = (x >= 0) & (y >= 0) & (x < im.shape[1]) & (y < im.shape[0])
+        return im[y[ok], x[ok]].mean() if ok.sum() >= 20 else np.nan
+    null = [mean_at(int(round(r * d * np.cos(t))), int(round(r * d * np.sin(t))))
+            for r in (1.5, 2, 2.5, 3) for t in np.arange(12) * np.pi / 6]
+    null = np.array([v for v in null if np.isfinite(v)])
+    c = mean_at(0, 0)
+    if len(null) < 10 or not np.isfinite(c) or null.std() == 0:
+        return None
+    avg = np.array([[mean_at(dx, dy) for dx in range(-h, h + 1)] for dy in range(-h, h + 1)])
+    k = np.unravel_index(np.nanargmin(avg), avg.shape)
+    return (null.mean() - c) / null.std(), float(np.hypot(k[0] - h, k[1] - h))
 
 
 def main():
@@ -72,6 +97,10 @@ def main():
     for r, i in enumerate((low, high)):
         im = gaussian_filter(imgs[i], 0.12 * d) - gaussian_filter(imgs[i], 1.5 * d)   # band-pass: raw tilts are too noisy to judge
         lo, hi = np.percentile(im, (1, 99))
+        got = measure(im, per.get(i, []), d)
+        print("%5.0f deg: " % tilts[i] + ("too few picks to measure" if got is None else
+              "picks darker than shifted copies by %.1f SD; darkest point %.0f px (%.0f A) from the pick center"
+              % (got[0], got[1], got[1] * apix)))
         p = np.array(per.get(i, [])[:a.max_picks] or np.zeros((0, 2)))
         for c, (sh, label, col) in enumerate(((0, "picks", "#56B4E9"), (2 * d, "null: same picks shifted", "#E69F00"))):
             q = np.column_stack(((p[:, 0] + sh) % im.shape[1], (p[:, 1] + sh) % im.shape[0]))

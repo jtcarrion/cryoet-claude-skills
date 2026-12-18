@@ -39,6 +39,8 @@ JOLT `cc5f4fe`, DoG picker `19bbac4`, series 00254-00256, 1,265 published partic
 
 - Topaz found the most. For DoG the smaller kernel found far more than the true diameter; compare Topaz with DoG at its
   best size (150 A), not at the true diameter.
+- The Topaz-Tilt weights never saw these three series, but they were trained on others from this dataset. On a new dataset
+  or particle their lead may be smaller.
 - FOM >= 0.4 is nearly free for Topaz and expensive for DoG. The contrast cut lost at most 2 known particles with
   either picker and removed more of the other picks.
 - The frame test was `FRAME OK` for every run. Three series from one dataset: use this to choose what to try first.
