@@ -186,6 +186,8 @@ def main():
     ap.add_argument("--tomo-pattern", default="{ts}*.mrc", help="file name pattern in --tomo-dir (default {ts}*.mrc)")
     ap.add_argument("--tomo-angpix", type=float, default=None, help="override the tomogram header voxel size")
     ap.add_argument("--ts", default=None, help="comma-separated series to check (default: all with picks)")
+    ap.add_argument("--top", type=int, default=None, help="use only the N picks with the highest rlnAutopickFigureOfMerit "
+                    "in each series (to compare two pickers at equal counts)")
     ap.add_argument("--diameter-A", type=float, default=250.0, help="particle diameter in A (default 250)")
     ap.add_argument("--max-per-tomo", type=int, default=500, help="picks per tomogram for the frame test (default 500)")
     ap.add_argument("--n-random", type=int, default=1000, help="random positions per tomogram (default 1000)")
@@ -208,6 +210,20 @@ def main():
         ap.error("--write needs --tomo-dir")
     rng = np.random.default_rng(a.seed)
     picks, files = read_points(a.star, a.coords_angpix)
+    if a.top is not None:
+        if a.top < 1:
+            ap.error("--top must be at least 1")
+        fom = []
+        for p, _, b in files:
+            if "_rlnAutopickFigureOfMerit" not in b.cols:
+                raise SystemExit("--top: %s has no _rlnAutopickFigureOfMerit" % p)
+            fom.append(b.floats("_rlnAutopickFigureOfMerit"))
+        for ts, d in picks.items():
+            if len(d["rows"]) < a.top:
+                print("WARNING: %s has only %d picks, fewer than --top %d: not an equal-count comparison" % (ts, len(d["rows"]), a.top))
+            k = np.argsort([-fom[f][r] for f, r in d["rows"]], kind="stable")[: a.top]
+            d["xyz"] = d["xyz"][k]
+            d["rows"] = [d["rows"][j] for j in k]
     series = sorted(picks) if not a.ts else [s for s in a.ts.split(",") if s in picks]
     if not series:
         print("no picks for the requested series"); return 2

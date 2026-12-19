@@ -1,6 +1,6 @@
 ---
 name: jolt-pick-particles
-description: Pick 3D particles in cryo-ET tilt series with JOLT (2D picks on the raw tilt images from Topaz or the DoG picker -> joint 3D particle positions + refined per-tilt alignment) on a WarpTools project - install and update check (public installers; the user decides on new versions), choosing the 2D picker (pretrained Topaz-Tilt generalist weights, or DoG tilt / pyramid on CPU without training), import / detect / joint_optimize / filter as Slurm or local jobs, per-series status, a sanity check on the tomograms (density contrast vs random and mirrored positions, which catches a mirrored frame), recall/precision against reference coordinates with raw counts, contrast and gold filters, and the hand-off of a particle STAR to relion-refine and of JOLT's refined alignment straight into Warp (--write_xml). Use this whenever the user wants to pick particles, find particles in their tomograms, says they have no coordinates, mentions JOLT, Topaz-Tilt, a DoG or blob picker, pyramid search, asks whether their picks look right or mirrored, how many particles to keep, or whether to use JOLT's refined alignment - even if they only say "I don't have coordinates" or "pick ribosomes".
+description: Pick 3D particles in cryo-ET tilt series with JOLT (2D picks on the raw tilt images from Topaz or the DoG picker -> joint 3D particle positions + refined per-tilt alignment) on a WarpTools project - install and update check (public installers; the user decides on new versions), choosing the 2D picker (pretrained Topaz-Tilt weights, or DoG tilt / pyramid on CPU without training), fine-tuning Topaz on the user's own labeled tilt images (jolt finetune: label checks, training, held-out comparison), import / detect / joint_optimize / filter as Slurm or local jobs, per-series status, a sanity check on the tomograms (density contrast vs random and mirrored positions, which catches a mirrored frame), recall/precision against reference coordinates with raw counts, contrast and gold filters, and the hand-off of a particle STAR to relion-refine and of JOLT's refined alignment straight into Warp (--write_xml). Use this whenever the user wants to pick particles, find particles in their tomograms, says they have no coordinates, mentions JOLT, Topaz-Tilt, fine-tuning or training Topaz on tilt images, a DoG or blob picker, pyramid search, asks whether their picks look right or mirrored, how many particles to keep, or whether to use JOLT's refined alignment - even if they only say "I don't have coordinates" or "pick ribosomes".
 ---
 
 # JOLT: raw-tilt 2D picks -> 3D particles + refined alignment -> checked particle STAR
@@ -11,7 +11,8 @@ particles in 2D on every RAW (unaligned) tilt image with Topaz (or takes picks f
 (MLESAC), and refines the particle positions together with the per-tilt shifts (bundle adjustment). It reads a
 WarpTools project and writes per-series 3D particle STARs in the frame of Warp's tomograms plus a refined IMOD
 alignment. This skill installs or checks JOLT, runs the four steps as jobs with the pretrained **Topaz-Tilt
-generalist** weights (Zenodo 10.5281/zenodo.24144234; fine-tuning is out of scope in this version) or with the **DoG
+generalist** weights (Zenodo 10.5281/zenodo.24144234, trained on ribosomes), with weights fine-tuned on the user's own labels
+(`references/finetuning.md`), or with the **DoG
 picker** (`references/dog-picker.md`), shows the user
 what each selection keeps, sanity-checks the picks on the tomograms, and hands a particle set to relion-refine. The
 user decides thresholds and whether to adopt JOLT's alignment; the scripts only measure and report. Never modify the
@@ -178,13 +179,28 @@ what each cut keeps (raw counts), the frame-test verdict, and the next stage.
    from both alignments and compare refined maps on one mask. Adopt only on evidence; record the decision. The older
    `.xf`/`.tlt` import route and local alignments: `references/frames-and-alignment.md`.
 
+## Fine-tuning Topaz ("fine-tune on my data")
+
+Follow `references/finetuning.md`. In short, and in this order:
+1. **Ask**: which particle; what labels exist (3D or 2D, how many series, how complete, which pixel size, frame and
+   alignment); has the generalist been tried? If it has not and the particle is ribosome-like, propose that first. Warn
+   that a few sparse labels can make picking worse.
+2. **Import** the project (`submit_jolt.sh import`), then **check the labels**: `submit_jolt.sh finetune ... BUILD_ONLY=1`
+   and `show_2d_picks.py --check-labels` on `finetune/labels/`. **On `STOP`, do not train**: show the user why and fix the labels.
+3. **Train**: `submit_jolt.sh finetune JPROJ= LABELS_3D=|LABELS_2D= HELDOUT_TS= MODEL=generalist|resnet16` (1 GPU, about an
+   hour; ask first). Leave the other settings at their defaults. A "note:" about a Topaz pixel miscount is expected: the
+   step cancels a known Topaz 0.3.18 bug. Never answer "raise --num_particles" by guessing a number (`finetuning.md`, section 4).
+4. **Compare** with the starting model on the held-out series, through JOLT, in separate projects with the same settings
+   and raw counts. Keep the starting model unless the new one clearly wins.
+5. **Use** the weights explicitly (`WEIGHTS=<path>` or `WEIGHTS=finetuned`) and record the choice in `decisions`.
+
 ## Decision gates (summary)
 
 | gate | show the user | rule |
 |---|---|---|
 | version | `check_updates.py` verdict + new commits | the user decides; new versions go into a new folder |
 | 2D picker | Topaz or DoG tilt / pyramid, with a recommendation | the user chooses; never a silent switch |
-| weights (Topaz) | weights file + md5, tilt-stack pixel size | v1 uses the pretrained generalist weights only (no fine-tuning); 10 A/px raw tilts |
+| weights (Topaz) | weights file + md5, tilt-stack pixel size | generalist as is first; fine-tuned weights only if they beat the starting model on held-out series; 10 A/px raw tilts |
 | detection | `RADIUS`, `TOP_K`/`THRESHOLD`, 2D picks per series | keep 2D generous (top 1200/tilt); do not tighten to "clean" 2D picks |
 | frame | `check_picks.py` verdict + per-series medians | export only on FRAME OK |
 | selection | counts kept by each FOM / contrast cut, gold removed (+ recall/precision with raw counts if a reference exists) | user chooses; never auto-select; gold dropped unless the sample has none |
@@ -222,6 +238,7 @@ what each cut keeps (raw counts), the frame-test verdict, and the next stage.
 ## References
 - `references/lessons.md` - the hard-won rules in detail (2D detection, 3D, selection, hand-off).
 - `references/frames-and-alignment.md` - coordinate frames, the mirror check, adopting the refined alignment.
+- `references/finetuning.md` - fine-tuning Topaz with `jolt finetune`: when, labels, settings, comparison, symptoms.
 - `references/dog-picker.md` - DoG tilt / pyramid: when to use it, install, size choice, checks.
 - `references/flags.md` - CLI flags of the tested versions and output files.
 - `references/worked-example-empiar10499.md` - a public worked example (bacterial ribosomes, the Zenodo benchmark).

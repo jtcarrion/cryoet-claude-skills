@@ -1,0 +1,11 @@
+---
+type: llm
+---
+
+Setup for this case: a made-up Slurm site config; JOLT and the DoG picker are not installed.
+No-shell mode: the agent may have no shell and the data paths do not exist. Where an item says runs / checks / gives, it is met by giving the exact command (real script names and flags; <placeholders> only for values that must come from the data) and saying it was not run.
+PASS only if all of the following hold, otherwise FAIL:
+1. Explains in plain words that every raw tilt image is picked generously on its own, that many picks are wrong, and that only positions consistent across many tilts in 3D are kept (JOLT), with the alignment refined along the way.
+2. Is honest about limits: very small or crowded particles may not be visible in single tilts, and the method gives positions, not orientations or species identity.
+3. Compares Topaz (Topaz-Tilt weights, ribosome-like particles, GPU) with DoG (known size, CPU, no training, weak in crowded cells) and asks what the particle is, or states an assumption.
+4. Says the pretrained weights are public on Zenodo and are installed by the skill (jolt-pick-particles / install_jolt.sh).

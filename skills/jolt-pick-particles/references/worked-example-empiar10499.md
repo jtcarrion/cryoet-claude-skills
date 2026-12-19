@@ -26,7 +26,7 @@ Outline of one run, light on numbers.
 
 ## 2D pickers compared on this data
 
-JOLT `cc5f4fe`, DoG picker `19bbac4`, series 00254-00256, 1,265 published particles, found within 50 A. Shifted control:
+JOLT `cc5f4fe` (the installed `13c32f7` changes only `jolt finetune`; a repeat on one series gave the same result), DoG picker `19bbac4`, series 00254-00256, 1,265 published particles, found within 50 A. Shifted control:
 1-23. One A100: under 5 min for Topaz + JOLT; DoG took about 10 s on CPU before JOLT.
 
 | 2D picks | all: found / picks | FOM >= 0.4 | contrast z <= -2, gold dropped |
@@ -39,6 +39,8 @@ JOLT `cc5f4fe`, DoG picker `19bbac4`, series 00254-00256, 1,265 published partic
 
 - Topaz found the most. For DoG the smaller kernel found far more than the true diameter; compare Topaz with DoG at its
   best size (150 A), not at the true diameter.
+- The Topaz-Tilt weights never saw these three series, but they were trained on others from this dataset. On a new dataset
+  or particle their lead may be smaller.
 - FOM >= 0.4 is nearly free for Topaz and expensive for DoG. The contrast cut lost at most 2 known particles with
   either picker and removed more of the other picks.
 - The frame test was `FRAME OK` for every run. Three series from one dataset: use this to choose what to try first.

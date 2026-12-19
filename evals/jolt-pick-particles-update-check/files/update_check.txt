@@ -1,10 +1,10 @@
 JOLT: BEHIND
-  installed cc5f4fe (VERSION file)
-  tested with this skill cc5f4fe | newest public 91d0c3e
+  installed 13c32f7 (VERSION file)
+  tested with this skill 13c32f7 | newest public 91d0c3e
   note: the newest public code is not yet tested with this skill
     + 5b7aa10 2026-12-08 joint_optimize: faster likelihood gate
     + 91d0c3e 2026-12-09 Fix particle offset for non-square tilt images
-  details: https://github.com/jtcarrion/jolt/compare/cc5f4fe...main
+  details: https://github.com/jtcarrion/jolt/compare/13c32f7...main
   ASK the user: keep the installed version, or install the newer one in a NEW folder (never update in place)?
 DoG picker: NOT INSTALLED
   installed -

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: pick-particles-what-is-2d
+context:
+  scaffold_script: fixture.sh

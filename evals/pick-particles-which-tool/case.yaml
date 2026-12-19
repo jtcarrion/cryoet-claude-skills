@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: pick-particles-which-tool
+context:
+  scaffold_script: fixture.sh
