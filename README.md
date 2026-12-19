@@ -32,6 +32,23 @@ As a Claude Code plugin (recommended):
 Or copy the skill folders: `cp -r skills/* ~/.claude/skills/` (the stage agents in `agents/` are only used in <!-- lint: allow -->
 plugin mode; the director falls back to general subagents).
 
+## Updating
+
+In a terminal, then restart Claude Code (or run `/reload-plugins` in an open session):
+```
+claude plugin marketplace update cryoet-tools
+claude plugin update cryoet-skills@cryoet-tools
+```
+- Installed for one project only: run the second command in that project, with `--scope local` (or `--scope project`).
+- Automatic updates are off by default: turn them on under `/plugin` > **Marketplaces** > `cryoet-tools`.
+- Copied the skill folders instead: `git pull`, then copy them again.
+- If you have 0.2.0 but no `membrane-segment` skill, you installed it just before the release. Run
+  `claude plugin uninstall cryoet-skills@cryoet-tools`, then `claude plugin install cryoet-skills@cryoet-tools`
+  (same `--scope` as before).
+
+Updating never changes your config. To use newly added tools, ask Claude to **"update my cryo-ET skills config"**.
+[CHANGELOG.md](CHANGELOG.md) lists what changed.
+
 ## Running it
 
 **Login and launch.** Open Claude on the CLI the normal way (`claude` or `claude agents`) and simply ask 
