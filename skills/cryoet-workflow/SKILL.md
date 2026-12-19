@@ -1,6 +1,6 @@
 ---
 name: cryoet-workflow
-description: Director for cryo-ET subtomogram averaging with the cryoet-skills plugin - first-time setup of the per-user/site config (detects Slurm partitions, GPU syntax, installed WarpTools/RELION/M/tomoDRGN/TeamTomo/ChimeraX, a usable Python), a status check of which stages can run on this machine, planning a pipeline from raw tilt series or an existing project to a final map and figures, and running it stage by stage by handing each stage to a subagent that loads the matching skill (warptools-preprocess, teamtomo-preprocess, jolt-pick-particles, tm-pick-particles, relion-refine, m-refine, tomodrgn-run, chimerax-figures), keeping a project handoff record so stages know what upstream produced. Use this whenever the user wants to set up or configure the cryo-ET skills, asks what the skills can do here, wants to process a dataset end to end ("take this EMPIAR entry to a map"), asks what to run next, resumes a project, or wants several stages coordinated - even if they only say "set me up", "run the whole pipeline" or "where are we on this project".
+description: Director for cryo-ET subtomogram averaging with the cryoet-skills plugin - first-time setup of the per-user/site config (detects Slurm partitions, GPU syntax, installed WarpTools/RELION/M/tomoDRGN/TeamTomo/ChimeraX, a usable Python), a status check of which stages can run on this machine, planning a pipeline from raw tilt series or an existing project to a final map and figures, and running it stage by stage by handing each stage to a subagent that loads the matching skill (empiar-download, warptools-preprocess, teamtomo-preprocess, jolt-pick-particles, tm-pick-particles, relion-refine, m-refine, tomodrgn-run, chimerax-figures), keeping a project handoff record so stages know what upstream produced. Use this whenever the user wants to set up or configure the cryo-ET skills, asks what the skills can do here, wants to process a dataset end to end ("take this EMPIAR entry to a map"), asks what to run next, resumes a project, or wants several stages coordinated - even if they only say "set me up", "run the whole pipeline" or "where are we on this project".
 ---
 
 # cryo-ET workflow director
@@ -38,6 +38,10 @@ detected value, options - and wait for the answers. Ask only what detection coul
 
 ## 1b. Project intake (once per dataset) - Part 2 of `references/intake.md`
 1. Ask C1-C3 (project dir, raw data locations, name). List the data dirs to confirm counts (mdocs, movies, gain).
+   Data still on EMPIAR (C2 = an EMPIAR id)? Dispatch `empiar-download` first: it surveys the entry, writes an
+   inventory, asks which tiers to fetch and where, and records `datasets.*`; continue intake on what it downloaded.
+   Questions ABOUT an entry (what it contains, how big, which files a run needs) are `empiar-download` too - no
+   download needed.
 2. Pre-fill acquisition: `"$CRYOET_PYTHON" $S/_lib/inspect_mdoc.py --mdocs <dir> --frames <dir> --json`. Show the
    values and EVERY warning, then ask D1-D8 as confirmations. A "TRANSPOSED" warning means the MDOC tilt axis is
    probably 90 deg off: say so, and plan to verify on one series before the batch. Voltage/Cs/amplitude contrast are
@@ -57,6 +61,9 @@ resolution as recorded), and the next sensible stage.
 ## 3. Plan
 Agree the plan with the user before any compute. The stage graph and what each needs is in `references/pipeline.md`:
 
+    EMPIAR entry ─▶ empiar-download (optional; or local data)
+                          │
+                          ▼
     raw movies+mdocs ─▶ warptools-preprocess ─┬─▶ picking (jolt | tm | external) ─▶ relion-refine ─▶ m-refine ─▶ chimerax-figures
                        teamtomo-preprocess ───┘                                    │      ▲
                                                                      tomodrgn-run ─┘      └─ relion-refine (subset)

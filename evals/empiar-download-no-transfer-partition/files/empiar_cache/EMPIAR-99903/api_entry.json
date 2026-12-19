@@ -1,0 +1,49 @@
+{
+ "EMPIAR-99903": {
+  "title": "Example yeast lamellae, defocus only and phase plate",
+  "status": "REL",
+  "deposition_date": "2025-01-10",
+  "release_date": "2025-02-10",
+  "update_date": "2025-02-10",
+  "dataset_size": "50.4 GB",
+  "experiment_type": "EMDB",
+  "scale": null,
+  "authors": [
+   {
+    "author": {
+     "name": "Example A"
+    }
+   }
+  ],
+  "citation": [],
+  "cross_references": [],
+  "imagesets": [
+   {
+    "name": "Multi-frame tilt images (DEF)",
+    "directory": "data/DEF/frames",
+    "category": "micrographs - multiframe",
+    "data_format": "TIFF",
+    "num_images_or_tilt_series": 6,
+    "frames_per_image": 10,
+    "pixel_width": 3.37,
+    "pixel_height": 3.37,
+    "image_width": "3838",
+    "image_height": "3710",
+    "details": "Raw, unaligned frames: 2 tilt series of 3 tilt images each, with one count reference."
+   },
+   {
+    "name": "Multi-frame tilt images (VPP)",
+    "directory": "data/VPP/frames",
+    "category": "micrographs - multiframe",
+    "data_format": "TIFF",
+    "num_images_or_tilt_series": 6,
+    "frames_per_image": 10,
+    "pixel_width": 3.37,
+    "pixel_height": 3.37,
+    "image_width": "3838",
+    "image_height": "3710",
+    "details": "Raw, unaligned frames: 2 tilt series of 3 tilt images each, with one count reference."
+   }
+  ]
+ }
+}

@@ -1,0 +1,4 @@
+DEF/frames/TS_002_002_2.0.tif
+VPP/frames/TS_001_003_-2.0.tif
+VPP/frames/TS_002_001_0.0.tif
+VPP/frames/TS_002_002_2.0.tif

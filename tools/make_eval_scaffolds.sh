@@ -2,7 +2,8 @@
 # Regenerate evals/<case>/{fixture.sh,case.yaml} from evals/_fixtures/config-generic.sh.
 # The eval harness gives each scaffold HOME = the run's temporary home, so the fixture lands where the skills look.
 # Cases named *not-installed* / *not-configured* get the stage's keys cleared (they already are in the generic config
-# for tomodrgn/teamtomo/chimerax; warp/relion/m cases clear WARP/RELION explicitly).
+# for tomodrgn/teamtomo/chimerax; warp/relion/m cases clear WARP/RELION explicitly). A case with a files/ dir gets it
+# copied into the run's working directory.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; FIX="$ROOT/evals/_fixtures/config-generic.sh"
 for d in "$ROOT"/evals/*/; do
@@ -25,6 +26,8 @@ for d in "$ROOT"/evals/*/; do
       printf '%s\n' 'JOLT_ENV="/opt/jolt/activate.sh"' 'JOLT_WEIGHTS="/opt/jolt/weights/topaz_tilt_generalist_v2_ep20.sav"' 'JOLT_REPO="/opt/jolt/src"'
     else cat "$FIX"; fi
     echo 'CFG'
+    # A case's files/ (recorded responses, small inputs) is copied into the run's working directory.
+    [ -d "$d/files" ] && echo 'if [ -d "$(dirname "$0")/files" ]; then cp -R "$(dirname "$0")/files/." .; fi'
   } > "$d/fixture.sh"
   chmod +x "$d/fixture.sh"
   printf 'schema_version: "1.1"\nname: %s\ncontext:\n  scaffold_script: fixture.sh\n' "$c" > "$d/case.yaml"

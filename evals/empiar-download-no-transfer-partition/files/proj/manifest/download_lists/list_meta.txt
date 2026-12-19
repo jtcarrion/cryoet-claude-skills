@@ -1,0 +1,4 @@
+DEF/frames/mdocs_ori/TS_001.mrc.mdoc
+DEF/frames/mdocs_ori/TS_002.mrc.mdoc
+VPP/frames/mdocs_ori/TS_001.mrc.mdoc
+VPP/frames/mdocs_ori/TS_002.mrc.mdoc

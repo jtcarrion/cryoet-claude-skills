@@ -37,6 +37,16 @@ probe() { # stage label activation-check
     *) row "$label" ok "configured" ;;
   esac
 }
+# empiar-download: exploration needs curl here; downloads need rsync on the transfer nodes (checked here as a proxy)
+if ! command -v curl >/dev/null; then row empiar-download FAIL "curl not found (needed to explore EMPIAR/EMDB)"
+else
+  xp="${SLURM_TRANSFER_PARTITION:-}"; xnote="transfer partition ${xp:-unset -> CPU partition ${SLURM_CPU_PARTITION:-$SLURM_GPU_PARTITION} (may lack outside network)}"
+  [ "$SCHEDULER" = slurm ] && [ -n "$xp" ] && ! sinfo -h -p "$xp" -o %P 2>/dev/null | grep -q . && xnote="SLURM_TRANSFER_PARTITION=$xp not visible to sinfo"
+  [ "$SCHEDULER" = slurm ] && [ -z "$xp" ] && [ "${SLURM_CPU_PARTITION:-$SLURM_GPU_PARTITION}" = "$SLURM_GPU_PARTITION" ] \
+    && xnote="WARNING: no transfer partition set, downloads would run on the GPU partition ($SLURM_GPU_PARTITION); set SLURM_TRANSFER_PARTITION"
+  [ "$SCHEDULER" != slurm ] && xnote="downloads run locally"
+  command -v rsync >/dev/null && row empiar-download ok "$xnote" || row empiar-download ok "explore only here: rsync not found ($xnote)"
+fi
 probe warp      warptools-preprocess
 probe imod      "  imod (etomo aligners)"
 probe aretomo3  "  aretomo3"

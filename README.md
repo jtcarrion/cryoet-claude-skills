@@ -6,6 +6,7 @@ figure. They work on any Slurm cluster, or on a single workstation, and use what
 | skill | what it does | needs |
 |---|---|---|
 | `cryoet-workflow` | **Start here.** Sets up your config, reports which stages can run on your machine, plans the pipeline with you and runs each stage in a subagent | - |
+| `empiar-download` | Survey an EMPIAR entry (API, exact-byte manifest, mdoc and header checks, written inventory), select the files a run needs, download them with a resumable transfer job, verify size and content (EBI can write error text into files) and re-fetch damaged files; deposited annotations fenced off as blind ground truth | curl, rsync (a data-transfer partition if your site has one) |
 | `warptools-preprocess` | WarpTools 2.0: motion/CTF, import, alignment (etomo patches/fiducials, AreTomo3, imported alignments), defocus-hand check, tilt-series CTF, reconstruction; several alignment arms side by side | WarpTools (+ IMOD / AreTomo3 for those aligners) |
 | `teamtomo-preprocess` | [teamtomo-workflows](https://github.com/jtcarrion/teamtomo-workflows): tomograms from Warp XMLs, or TeamTomo alignment + CTF + reconstruction written back as a Warp arm | teamtomo-workflows env |
 | `jolt-pick-particles` | [JOLT](https://github.com/jtcarrion/jolt): 2D Topaz-Tilt picks on the raw tilts, joint 3D particle + tilt-series optimisation, frame and contrast checks, FOM / gold selection, hand-off to export (pre-release) | JOLT (`install_jolt.sh`), WarpTools |
