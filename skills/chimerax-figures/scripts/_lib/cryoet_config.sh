@@ -46,7 +46,7 @@ cryoet_have() {
     imod)      [ -n "${IMOD_DIR:-}" ] || command -v tiltalign >/dev/null 2>&1 ;;
     noise2map) [ -n "${NOISE2MAP_BIN:-}" ] ;;
     calc_level) [ -n "${CALC_LEVEL_REPO:-}" ] && [ -d "${CALC_LEVEL_REPO}" ] ;;
-    jolt)      [ "${JOLT_ENABLED}" = yes ] ;;
+    jolt)      [ "${JOLT_ENABLED}" = yes ] && { [ -n "${JOLT_ENV:-}" ] || command -v jolt >/dev/null 2>&1; } ;;
     *) cryoet_die "cryoet_have: unknown stage '$1'" ;;
   esac
 }
@@ -91,6 +91,8 @@ cryoet_activate() {
     tomodrgn) _cryoet_source_env "${TOMODRGN_ENV:-}" || return 1
               command -v tomodrgn >/dev/null 2>&1 || { cryoet_die "tomodrgn not on PATH"; return 1; } ;;
     teamtomo) _cryoet_source_env "${TEAMTOMO_ENV:-}" ;;
+    jolt)     _cryoet_source_env "${JOLT_ENV:-}" || return 1
+              command -v jolt >/dev/null 2>&1 || { cryoet_die "jolt not on PATH after activation"; return 1; } ;;
     *) cryoet_die "cryoet_activate: unknown stage '$1'" ;;
   esac
 }
@@ -122,7 +124,11 @@ cryoet_sbatch_args() {
 # --export=ALL so CRYOET_LIB survives sites that set SBATCH_EXPORT=NONE. Exports CRYOET_LIB so the job body can re-source this file (sbatch copies the script to a spool dir).
 cryoet_submit() {
   local kind="$1" ngpu="$2" t="$3" script="$4"; shift 4
-  export CRYOET_LIB="${CRYOET_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
+  # The SUBMITTED script's own _lib wins over an inherited CRYOET_LIB: a shell that sourced another skill's library
+  # would otherwise send this job looking for its helpers in the wrong skill.
+  local sd; sd="$(cd "$(dirname "$script")" 2>/dev/null && pwd)"
+  if [ -n "$sd" ] && [ -f "$sd/_lib/cryoet_config.sh" ]; then export CRYOET_LIB="$sd/_lib"
+  else export CRYOET_LIB="${CRYOET_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"; fi
   if [ "$SCHEDULER" = slurm ]; then
     # shellcheck disable=SC2046
     sbatch --parsable --export=ALL $(cryoet_sbatch_args "$kind" "$ngpu" "$t") ${CRYOET_SBATCH_OPTS:-} "$script" "$@"

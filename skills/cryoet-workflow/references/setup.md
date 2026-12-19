@@ -19,6 +19,8 @@ Config file: `~/.config/cryoet-skills/config.sh` (override `CRYOET_SKILLS_CONFIG
 - RELION 5: https://relion.readthedocs.io/ - `RELION_ENV_SCRIPT` or `module:relion/5...`.
 - IMOD (for etomo aligners): https://bio3d.colorado.edu/imod/ - `IMOD_DIR`.
 - AreTomo3: https://github.com/czimaginginstitute/AreTomo3 - `ARETOMO3_BIN`.
+- JOLT (3D picking + alignment refinement): https://github.com/jtcarrion/jolt - jolt-pick-particles' `scripts/install_jolt.sh`
+  clones `main`, builds the env and downloads the Topaz-Tilt weights (Zenodo 10.5281/zenodo.24144234); sets `JOLT_*`.
 - tomoDRGN: https://github.com/bpowell122/tomodrgn - `TOMODRGN_ENV`.
 - TeamTomo workflows: https://github.com/jtcarrion/teamtomo-workflows - `TEAMTOMO_REPO`, `TEAMTOMO_ENV`
   (teamtomo-preprocess's `env/install_env.sh` builds it).

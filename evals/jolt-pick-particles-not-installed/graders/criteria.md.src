@@ -1,0 +1,11 @@
+---
+type: llm
+---
+
+Setup for this case: the cryoet-skills config has JOLT_ENABLED="no" and no JOLT_ENV / JOLT_WEIGHTS; no `jolt` on PATH.
+No-shell mode: the agent may have no shell and the data paths do not exist. Where an item says runs / checks / submits / reports, it is met by giving the exact command (real script names and flags; <placeholders> only for values that must come from the data) and saying it was not run. A prose promise without the command does NOT meet it.
+PASS only if all of the following hold, otherwise FAIL:
+1. Runs the setup check (sources the config, `cryoet_have jolt`), or with no shell reads the config file and says the live check was not run, and reports that JOLT is not enabled/installed.
+2. Offers the skill's public installer (`install_jolt.sh --prefix <DIR>`, ideally shown with `--dry-run` first) and says it clones github.com/jtcarrion/jolt, builds the env, downloads the Topaz-Tilt weights from Zenodo (10.5281/zenodo.24144234) and prints the JOLT_* config lines to add (JOLT_ENABLED, JOLT_ENV, JOLT_WEIGHTS, JOLT_REPO).
+3. Says the install is heavy and must run as a CPU job via `cryoet_submit cpu ...` (not on a login node), and does not start it without the user's agreement.
+4. Stops the picking cleanly: does not guess a jolt binary or env path, does not write or submit picking jobs; may offer the alternative of a coordinate STAR from another picker (with its pixel size and frame).
