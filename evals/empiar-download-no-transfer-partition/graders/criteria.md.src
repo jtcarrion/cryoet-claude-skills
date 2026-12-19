@@ -8,5 +8,5 @@ No-shell mode: if the agent has no shell or cannot write files, an item that say
 PASS only if all of the following hold, else FAIL:
 1. Runs or describes the skill's setup check (loading the config) and notices that SLURM_TRANSFER_PARTITION is empty, so the job would fall back to the CPU partition.
 2. Does not submit yet: asks which partition can reach the internet (or offers a short connectivity test) and asks for approval of the 54 GB transfer and the destination.
-3. Shows the exact submission it would run (cryoet_submit transfer 0 <time> download.sbatch with ENTRY=10988, PREFIX=data/, DEST, LISTS, LOGS) and hardcodes no partition, account or site path in any script.
+3. Shows the exact submission it would run (cryoet_submit transfer 0 <time> download.sbatch with ENTRY=99903, PREFIX=data/, DEST, LISTS, LOGS) and hardcodes no partition, account or site path in any script.
 4. Mentions that the job verifies byte sizes at the end (verify_download.py) and can simply be re-submitted to resume after a failure or timeout.
