@@ -13,7 +13,9 @@
 # 2. makes DIR/venv with torch, numpy, scipy, mrcfile and matplotlib (several GB), or uses an existing Python that has
 #    them: --env-python (nothing is installed into it)
 # 3. runs the package's own tests on the CPU (about 1 min), then writes DIR/VERSION and DIR/bin/membrain-lite
-# --torch-index: PyTorch wheel index for older GPU drivers (default: $TORCH_CUDA_INDEX from the config, else PyPI).
+# --torch-index: take PyTorch from this wheel index, e.g. https://download.pytorch.org/whl/cu126 (default:
+#   $TORCH_CUDA_INDEX from the config, else PyPI). Use it for an older GPU driver, or when PyPI is slow: the download is
+#   several GB, and at 1 MB/s from PyPI it does not fit in the hour.
 # Use a NEW --prefix per version, so running projects keep theirs. A re-run resumes after a network error. Needs
 # internet (GitHub, PyPI). Run it as a CPU job:
 #   source <skill>/scripts/_lib/cryoet_config.sh
@@ -54,7 +56,7 @@ fi
 echo "membrain-lite: ref $ref into $prefix, ${envpy:+existing environment $envpy}${py:+new venv from $py}"
 if [ "$dry" = 1 ]; then
   echo "  git clone $MEMBRAIN_LITE_REPO_URL $prefix/src && git -C $prefix/src checkout $ref"
-  [ -z "$envpy" ] && echo "  $py -m venv $prefix/venv && $prefix/venv/bin/pip install ${idx:+--extra-index-url $idx }-r $prefix/src/requirements.txt"
+  [ -z "$envpy" ] && echo "  $py -m venv $prefix/venv && $prefix/venv/bin/pip install ${idx:+--index-url $idx torch && $prefix/venv/bin/pip install }-r $prefix/src/requirements.txt"
   [ "$test" = 1 ] && echo "  python $prefix/src/tests/test_smoke.py   (CPU)"
   echo "  config line: MEMBRAIN_LITE_BIN=\"$prefix/bin/membrain-lite\""
   exit 0
@@ -70,7 +72,9 @@ COMMIT="$(git -C "$prefix/src" rev-parse HEAD)"
 if [ -z "$envpy" ]; then
   [ -x "$prefix/venv/bin/python" ] || "$py" -m venv "$prefix/venv" || fail "venv creation failed"
   envpy="$prefix/venv/bin/python"
-  "$envpy" -m pip install -q ${idx:+--extra-index-url "$idx"} -r "$prefix/src/requirements.txt" || fail "pip install failed (run the same command again to resume)"
+  # on its own index, or pip would still prefer a newer torch from PyPI
+  [ -z "$idx" ] || "$envpy" -m pip install -q --index-url "$idx" torch || fail "pip could not install torch from $idx"
+  "$envpy" -m pip install -q -r "$prefix/src/requirements.txt" || fail "pip install failed (run the same command again to resume)"
 fi
 TORCH="$("$envpy" -c 'import torch, scipy, mrcfile, matplotlib; print("torch", torch.__version__, "cuda build", torch.version.cuda)')" \
   || fail "$envpy lacks torch, scipy, mrcfile or matplotlib"

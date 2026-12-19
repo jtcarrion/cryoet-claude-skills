@@ -32,7 +32,7 @@ source "$S/scripts/versions.sh"; echo "tested $MEMBRAIN_LITE_TESTED_COMMIT | new
 ```
 - **Not installed**: offer the installer, show `bash "$S/scripts/install_membrain_lite.sh" --prefix <DIR> --dry-run`, and
   after a yes submit it: `cryoet_submit cpu 0 01:00:00 "$S/scripts/install_membrain_lite.sh" --prefix <DIR>`. It needs
-  internet and several GB (PyTorch), and prints the `MEMBRAIN_LITE_BIN` line for the config. Do not segment until then,
+  internet and several GB (PyTorch; if PyPI is slow, add `--torch-index https://download.pytorch.org/whl/cu126`), and prints the `MEMBRAIN_LITE_BIN` line for the config. Do not segment until then,
   and do not guess a path.
 - **Newer public version than the tested one**: say so and let the user decide; a new version goes into a new folder.
 
@@ -82,6 +82,8 @@ P="$S/scripts/_lib/project_state.py"
    heights. Masks are reused, so picks made later only need the same command again with `PICKS=` (seconds).
    - many more picks than random inside the mask: false picks on membranes, or real membrane-bound particles. Only
      looking at them, or the averaged map, can tell.
+   - look at `distance_report.png`: a narrow peak at 0 followed by a gap points to false picks on the membrane itself, and
+     the gap is the natural place for a cutoff (the worked example shows one);
    - about the same as random: membranes are not a problem in this pick set. Say so; there is nothing to clean.
 5. **Label, or split if the user chooses a cutoff.** The input STAR is never changed:
    ```bash
