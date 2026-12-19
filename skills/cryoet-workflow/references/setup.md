@@ -23,6 +23,8 @@ Config file: `~/.config/cryoet-skills/config.sh` (override `CRYOET_SKILLS_CONFIG
   installs the tested commit (or `--ref main`) and the Topaz-Tilt weights (Zenodo 10.5281/zenodo.24144234); prints `JOLT_*`.
 - DoG picker (2D picks for JOLT without a GPU or training): https://github.com/jtcarrion/dog-picker -
   jolt-pick-particles' `scripts/install_dogpick.sh`; prints `DOGPICK_BIN`.
+- membrain-lite (fast membrane masks, optional): https://github.com/jtcarrion/membrain-lite - membrane-segment's
+  `scripts/install_membrain_lite.sh` installs the tested version; prints `MEMBRAIN_LITE_BIN`.
 - tomoDRGN: https://github.com/bpowell122/tomodrgn - `TOMODRGN_ENV`.
 - TeamTomo workflows: https://github.com/jtcarrion/teamtomo-workflows - `TEAMTOMO_REPO`, `TEAMTOMO_ENV`
   (teamtomo-preprocess's `env/install_env.sh` builds it).

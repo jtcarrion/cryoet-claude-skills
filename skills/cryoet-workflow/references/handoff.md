@@ -15,7 +15,8 @@ Paths are absolute. Keys below are conventions, not enforced; add fields freely.
 | `stages.warptools-preprocess.tomograms` | warptools / teamtomo | picking, figures | `{arm: {dir, angpix}}` |
 | `decisions[]` | any | all | `{what, choice, evidence, date}` e.g. defocus hand, final-map mirror, rejected series |
 | `stages.tm-pick-particles` | tm-pick-particles | relion-refine | `{status, tm_processing, templates, log_dir, jobs}` |
-| `particle_sets[]` | user / jolt-pick-particles / tm-pick-particles / tomodrgn-run | relion-refine, m-refine | `{name, star, coords_angpix, n_particles, source, parent}`; TM sets carry `coords: "normalized"` (export with `NORMALIZED_COORDS=1`) |
+| `stages.membrane-segment` | membrane-segment | relion-refine, figures | `{status, masks, arm, contrast, threshold, version, looked_at, jobs}` |
+| `particle_sets[]` | user / jolt-pick-particles / tm-pick-particles / membrane-segment / tomodrgn-run | relion-refine, m-refine | `{name, star, coords_angpix, n_particles, source, parent}`; TM sets carry `coords: "normalized"` (export with `NORMALIZED_COORDS=1`) |
 | `refinements[]` | relion-refine | m-refine, tomodrgn-run, figures | `{name, dir, data_star, half1, half2, mask, angpix, box, n_particles, resolution_A, fsc_criterion}` |
 | `m_populations[]` | m-refine | relion-refine (postprocess), figures | `{name, population, source_refinement, rounds_dir, best_round, resolution_A}` (always a CLONE) |
 | `tomodrgn[]` | tomodrgn-run | relion-refine, m-refine | `{name, train_dir, epochs, analyze_dirs, selected_classes, selection_star}` |

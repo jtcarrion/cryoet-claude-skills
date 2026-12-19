@@ -12,6 +12,7 @@ figure. They work on any Slurm cluster, or on a single workstation, and use what
 | `pick-particles` | **Not sure how to pick?** Recommends a route for your particle (JOLT, template matching or another picker), explains picking in 2D on tilt images, Topaz versus DoG and the pretrained weights, then hands over | - |
 | `jolt-pick-particles` | [JOLT](https://github.com/jtcarrion/jolt): 2D picks on the raw tilts (Topaz-Tilt weights, your own fine-tuned weights, or the [DoG picker](https://github.com/jtcarrion/dog-picker)), joint 3D particle + tilt-series optimization, frame and contrast checks, FOM / gold selection, hand-off to export (pre-release) | JOLT (`install_jolt.sh`), WarpTools |
 | `tm-pick-particles` | WarpTools template matching for a known structure, with controls: contrast check, positive control and hand, shape/cylinder null templates, scoring with raw counts, threshold and export | WarpTools 2.0 |
+| `membrane-segment` | Fast membrane masks for a whole dataset with [membrain-lite](https://github.com/jtcarrion/membrain-lite), a required look at the pictures, and the distance of every pick to the nearest membrane, next to chance; labels or splits pick sets, removes nothing by itself | membrain-lite (`install_membrain_lite.sh`) |
 | `relion-refine` | `ts_export_particles --2d` and RELION 5 gold-standard auto-refine: preflight, reference/mask prep, RAM/scratch sizing, monitoring, postprocess with an honest FSC readout | RELION 5, WarpTools |
 | `m-refine` | M (MTools/MCore) multi-particle refinement on a cloned population, staged by round, with audit and overfitting checks | WarpTools/M build |
 | `tomodrgn-run` | [tomoDRGN](https://github.com/bpowell122/tomodrgn) VAE training, k-means analysis, class review, selections mapped back to RELION/Warp | tomoDRGN |
@@ -72,5 +73,5 @@ Edit `lib/` and run `tools/sync_lib.sh`, never the vendored `_lib` copies. Befor
 GPU requests in shipped files; dataset specifics go in `references/worked-example-*.md`.
 
 ## License
-MIT. These skills drive third-party software (WarpTools/M, RELION, IMOD, AreTomo3, tomoDRGN, TeamTomo, ChimeraX);
+MIT. These skills drive third-party software (WarpTools/M, RELION, IMOD, AreTomo3, tomoDRGN, TeamTomo, ChimeraX, membrain-lite/MemBrain-seg);
 cite those tools in your work as their authors request.

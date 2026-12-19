@@ -24,7 +24,7 @@ Source: `python3 $S/detect_env.py --json`. Write with `python3 $S/setup_config.p
 | B2 | How is WarpTools 2.0 (incl. MTools/MCore) put on PATH here? (env script, `module:`, `conda:`) | confirm / ask | `WARP_ENV_SCRIPT` |
 | B3 | IMOD (for etomo aligners)? AreTomo3? | auto if on PATH, else ask | `IMOD_DIR`, `ARETOMO3_BIN` |
 | B4 | RELION 5: how is it loaded, does that also provide MPI (`mpirun`) or is a separate `module load` needed, and is MPI launched with `mpirun` or `srun` inside jobs? If a module is needed, write a small wrapper env script that sources both and point the key at it. | confirm / ask; `check_config.sh` verifies `mpirun` after activation | `RELION_ENV_SCRIPT`, `RELION_MPI_LAUNCHER` |
-| B5 | Optional tools you have: JOLT (+ Topaz-Tilt weights), DoG picker, tomoDRGN, TeamTomo workflows, ChimeraX (any machine), calc_level_ChimeraX (recommended: offer to download it, with permission, if missing), Noise2Map | auto (conda env names) + ask; "not installed" is a fine answer | `JOLT_*`, `DOGPICK_BIN`, `TOMODRGN_ENV`, `TEAMTOMO_*`, `CHIMERAX_BIN`, `CALC_LEVEL_REPO`, `NOISE2MAP_BIN` |
+| B5 | Optional tools you have: JOLT (+ Topaz-Tilt weights), DoG picker, membrain-lite (membrane masks), tomoDRGN, TeamTomo workflows, ChimeraX (any machine), calc_level_ChimeraX (recommended: offer to download it, with permission, if missing), Noise2Map | auto (conda env names) + ask; "not installed" is a fine answer | `JOLT_*`, `DOGPICK_BIN`, `MEMBRAIN_LITE_BIN`, `TOMODRGN_ENV`, `TEAMTOMO_*`, `CHIMERAX_BIN`, `CALC_LEVEL_REPO`, `NOISE2MAP_BIN` |
 
 After writing: `bash $S/check_config.sh` and show the table. A FAIL row goes back to its question.
 
