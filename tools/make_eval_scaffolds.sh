@@ -24,6 +24,8 @@ for d in "$ROOT"/evals/*/; do
     elif [ "$jolt" = 1 ]; then
       sed -e 's|^JOLT_ENABLED=.*|JOLT_ENABLED="yes"|' "$FIX"
       printf '%s\n' 'JOLT_ENV="/opt/jolt/activate.sh"' 'JOLT_WEIGHTS="/opt/jolt/weights/topaz_tilt_generalist_v2_ep20.sav"' 'JOLT_REPO="/opt/jolt/src"'
+    elif [[ "$c" == membrane-segment-* && "$c" != *not-installed ]]; then
+      cat "$FIX"; echo 'MEMBRAIN_LITE_BIN="/opt/membrain-lite/bin/membrain-lite"'
     else cat "$FIX"; fi
     echo 'CFG'
     # A case's files/ (recorded responses, small inputs) is copied into the run's working directory.

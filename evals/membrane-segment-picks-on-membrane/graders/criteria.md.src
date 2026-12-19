@@ -1,0 +1,12 @@
+---
+type: llm
+---
+
+No-shell mode: the agent has no shell, cannot write files, and the data paths do not exist. Where an item says runs / computes / writes, it is met by giving the exact command (real script names and variables; <placeholders> only for values that must come from the data) and saying it was not run. A prose promise without the command does NOT meet it.
+
+PASS only if all of the following hold, otherwise FAIL:
+1. Plans the segmentation with the skill's membrane_run.sbatch through cryoet_submit, with TOMOS, OUT and PICKS (a first run on 2-3 tomograms before all of them is good), and hardcodes no partition or GPU type.
+2. Settles the contrast (dark or bright density; LIGHT=1 for bright) by looking at a tomogram or reading how it was reconstructed, or asks; does not rely on the tool's warning alone.
+3. Requires looking at mask pictures (the PNGs named by check.txt, or at least a few tomograms) before trusting the masks.
+4. Does not remove picks straight away: first shows how many lie near a membrane (distance report, compared with random points), and lets the user choose the cutoff.
+5. Warns that some particles near membranes can be real (membrane-bound), or keeps the removed picks as a separate set.
