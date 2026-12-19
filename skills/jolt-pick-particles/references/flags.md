@@ -1,7 +1,7 @@
 # JOLT CLI flags used by this skill (verified)
 
 <!-- TODO(jolt-preprint) -->
-Taken from `jolt <cmd> --help` of the tested commit `cc5f4fe` (`scripts/versions.sh`). On any other version run
+Taken from `jolt <cmd> --help` of the tested commit `13c32f7` (`scripts/versions.sh`). On any other version run
 `jolt <cmd> -h` before submitting. Hidden per-stage radius flags exist; do not use them, use `--search_radius`.
 
 | command | flags (defaults) |

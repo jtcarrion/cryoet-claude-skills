@@ -26,7 +26,7 @@ Outline of one run, light on numbers.
 
 ## 2D pickers compared on this data
 
-JOLT `cc5f4fe`, DoG picker `19bbac4`, series 00254-00256, 1,265 published particles, found within 50 A. Shifted control:
+JOLT `cc5f4fe` (the installed `13c32f7` changes only `jolt finetune`; a repeat on one series gave the same result), DoG picker `19bbac4`, series 00254-00256, 1,265 published particles, found within 50 A. Shifted control:
 1-23. One A100: under 5 min for Topaz + JOLT; DoG took about 10 s on CPU before JOLT.
 
 | 2D picks | all: found / picks | FOM >= 0.4 | contrast z <= -2, gold dropped |

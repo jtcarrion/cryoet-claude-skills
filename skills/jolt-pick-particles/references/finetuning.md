@@ -114,11 +114,12 @@ It is not a tuning knob: change it because of a count, not to improve a score. I
   plain value. The version number does not tell the two apart: both say 0.3.18.
 - Consequence: the `num_particles` and `pi` in the log and in `jolt.yaml` include the correction. Do not copy them to another
   run or report them as particle counts. Ignore Topaz's "estimated max precision" and adjusted precision in that case.
-- Running `jolt finetune` by hand: check first with
+- Running an **older** `jolt finetune` by hand: check first with
   `"$(dirname "$JOLT_TOPAZ_BIN")/python" -c "from topaz.stats import pixels_given_radius as p; print(p(3, 2))"`.
   29 is correct: use the plain factor. 203 is the bug: use `--num_particles_factor` 7.5 (your factor + 6 at radius 3).
 - Correcting twice would be as wrong as not correcting. The step therefore first asks whether the installed JOLT corrects the count
-  itself (a function named `fix_label_disc_count`; not in JOLT cc5f4fe) and then passes the plain values.
+  itself (a function named `fix_label_disc_count`, in JOLT from `13c32f7` on) and then passes the plain values. The version this skill
+  installs has it, so the correction above only concerns older installs.
 - After training, the step prints "class prior check": what Topaz trained on, next to what was intended. If they differ, the step
   fails: do not use those weights. Whoever runs JOLT by hand can check it: pi - p_observed = (factor - 1) x label fraction.
 
@@ -176,7 +177,7 @@ Evidence here is thin, so treat this as a plan to test, and tell the user so.
 | symptom | cause and check |
 |---|---|
 | stops: "p_observed = 0" | image names and labels do not match |
-| stops: switched from GE-binomial to PN | `jolt finetune` was run by hand with stock Topaz 0.3.18, which counts label pixels (2r + 1) times too high and then rejects JOLT's correct value. The skill's `finetune` step measures this and cancels it; use that step. By hand: `--num_particles_factor 7.5` at radius 3 |
+| stops: switched from GE-binomial to PN | a JOLT older than `13c32f7` was run by hand with stock Topaz 0.3.18, which counts label pixels (2r + 1) times too high and then rejects JOLT's correct value. The skill's `finetune` step measures this and cancels it; use that step. By hand: `--num_particles_factor 7.5` at radius 3 |
 | the log shows a large `num_particles` and `pi` | expected with that Topaz: they include the correction (see the "note:" line) |
 | loss saturates within a few steps | tilts not normalized: someone bypassed `jolt finetune` |
 | held-out AUPRC flat from the start | suspect label positions first (section 3) |
