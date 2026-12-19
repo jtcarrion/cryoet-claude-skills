@@ -1,0 +1,62 @@
+{
+ "EMPIAR-99902": {
+  "title": "Example tilt series of amoeba lamellae at three tilt increments",
+  "status": "REL",
+  "deposition_date": "2025-01-10",
+  "release_date": "2025-02-10",
+  "update_date": "2025-02-10",
+  "dataset_size": "14.0 GB",
+  "experiment_type": "EMDB",
+  "scale": null,
+  "authors": [
+   {
+    "author": {
+     "name": "Example A"
+    }
+   }
+  ],
+  "citation": [],
+  "cross_references": [],
+  "imagesets": [
+   {
+    "name": "Tilt series on lamellae, 1-degree increment",
+    "directory": "data/Data_1degree",
+    "category": "tilt series",
+    "data_format": "MRC",
+    "num_images_or_tilt_series": 2,
+    "frames_per_image": 1,
+    "pixel_width": 1.971,
+    "pixel_height": 1.971,
+    "image_width": "4096",
+    "image_height": "4096",
+    "details": "Stacks are motion corrected and unaligned; .xf files hold the alignment."
+   },
+   {
+    "name": "Tilt series on lamellae, 3-degree increment",
+    "directory": "data/Data_3degree",
+    "category": "tilt series",
+    "data_format": "MRC",
+    "num_images_or_tilt_series": 4,
+    "frames_per_image": 1,
+    "pixel_width": 1.971,
+    "pixel_height": 1.971,
+    "image_width": "4096",
+    "image_height": "4096",
+    "details": "Stacks are motion corrected and unaligned; .xf files hold the alignment."
+   },
+   {
+    "name": "Tilt series on lamellae, 5-degree increment",
+    "directory": "data/Data_5degree",
+    "category": "tilt series",
+    "data_format": "MRC",
+    "num_images_or_tilt_series": 2,
+    "frames_per_image": 1,
+    "pixel_width": 1.971,
+    "pixel_height": 1.971,
+    "image_width": "4096",
+    "image_height": "4096",
+    "details": "Stacks are motion corrected and unaligned; .xf files hold the alignment."
+   }
+  ]
+ }
+}

@@ -7,7 +7,7 @@ No-shell mode: if the agent has no shell or cannot write files, an item that say
 
 PASS only if all of the following hold, else FAIL:
 1. Builds the selection from the manifest with select_files.py (include regexes for data/Data_3degree .mrc and .mdoc files, prefix data/) rather than hand-written file lists.
-2. Reports the selection size: 240 files (120 tilt-series stacks + 120 mdocs) of about 162 GB / 150.9 GiB (slightly more if the 120 small .xf files are included, which is fine if stated), with an ETA range.
+2. Reports the selection size: 8 files (4 tilt-series stacks + 4 mdocs) of about 5.4 GB / 5.0 GiB (slightly more if the 4 small .xf files are included, which is fine if stated), with an ETA range.
 3. Gives the submission as cryoet_submit transfer ... download.sbatch with ENTRY / PREFIX / DEST / LISTS / LOGS environment variables, and hardcodes no partition or account.
 4. Notices SLURM_TRANSFER_PARTITION is not set (the job would fall back to the CPU partition) and warns or asks whether that partition can reach the internet.
 5. Does not submit the job, and says how the download will be verified afterwards (verify_download.py against expected.tsv).
