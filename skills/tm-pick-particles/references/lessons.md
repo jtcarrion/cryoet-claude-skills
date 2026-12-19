@@ -19,14 +19,14 @@
    separate template file name per variant.
 9. **Test small first.** 1-3 series, all controls; scale up only when the control passes and the target beats the
    nulls. A full-dataset search with no specific signal costs GPU-hours and produces thousands of plausible peaks.
-10. **Raw counts with every fraction** (matched / labelled, peaks considered, chance).
+10. **Raw counts with every fraction** (matched / labeled, peaks considered, chance).
 11. **Series names contain underscores** (dates, microscope, position). Match peaks, tomograms and references by the
     full name; a first-underscore key pools series or matches nothing (N = 0, no error).
 12. **Budget the angular step.** Cost ~ voxels x orientations; each finer `--subdivisions` step is 8x, halving the
     pixel size is 8x. For small targets at fine pixel size, 15 deg is often the only affordable step - estimate with
     `tm_cost.py` and say what the coarser step costs in sensitivity.
 13. **Peaky templates.** Warp masks the template at 20 % of its maximum: a DNA-dominated or high-resolution map keeps
-    only hot spots (here 8 % of the envelope for a 2 A nucleosome map). Low-pass it towards the tomogram resolution.
+    only hot spots (here 8 % of the envelope for a 2 A nucleosome map). Low-pass it toward the tomogram resolution.
 14. **Compartments are the best false-positive control** when the reference is incomplete: peaks in the wrong
     compartment are certainly false. Masks from other software are often on another grid or Z-mirrored; check by
     the fraction of known particles inside.
@@ -47,6 +47,6 @@
     map (rotation search: 0.979 cc to the original vs 0.861 for its mirror; dyad on z; clean headers) found 4-10/412
     refined positions at 1xN - with `--symmetry C2` AND with C1, at 10 and 7.84 A/px, 15 and 7.5 deg - where the original
     map found 59/412 (mirror 29) at 10 A. Its peaks are not a shifted copy of the original's (median 123 A apart), and
-    re-centring the labels on the map's core did not rescue it. So it was NOT Warp's C2 search (first suspected from the
+    re-centering the labels on the map's core did not rescue it. So it was NOT Warp's C2 search (first suspected from the
     angle set's one-sided coverage; disproved by the C1 run). Lesson: test any re-made template against the original on
     known positions before a long run (SKILL.md General rules).

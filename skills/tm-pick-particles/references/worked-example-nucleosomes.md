@@ -4,7 +4,7 @@ Inputs (public): tilt series at 1.96 A/px (tomograms 4096x4096x2048), published 
 2025; INCOMPLETE, ~350-415 per tomogram), nucleoplasm masks (portal frame = Z-mirrored on Warp tomograms), a RELION
 map refined from those particles (7.84 A/px, ~19 A) as template, EMD-19906 as an independent template. No gold.
 Three tomograms, 10 A/px, 15 deg (`--subdivisions 2`, the only step that fitted 4 GPU-h), 20,000 peaks, 80 A peak
-distance (the labels' nearest-neighbour p1).
+distance (the labels' nearest-neighbor p1).
 
 - **Contrast:** no gold, so the tail test was UNCLEAR; the known positions decided (Welch t +10 to +16: BRIGHT).
 - **Recall of 1,166 published positions within 40 A** (template / its mirror / shape null / cylinder; shifted-label

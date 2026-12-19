@@ -1,7 +1,7 @@
 # Worked example: EMPIAR-10499 / EMD-11650 (public data)
 
 In-cell *M. pneumoniae* 70S ribosomes, chloramphenicol-treated (EMPIAR-10499); the Warp/M authors' map of this dataset is
-EMD-11650; chloramphenicol models in the peptidyl-transferase centre include PDB 7OOD (built into EMD-11999, a focused
+EMD-11650; chloramphenicol models in the peptidyl-transferase center include PDB 7OOD (built into EMD-11999, a focused
 50S map from this dataset), 8P7X and 8P8B. Facts below are what the figure work on this dataset settled; numbers are
 indicative only.
 

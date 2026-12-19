@@ -1,7 +1,7 @@
 # Worked example: EMPIAR-10499 (M. pneumoniae, chloramphenicol-treated; ribosome reference EMD-11650)
 
 Public dataset, 65 tilt series. These are the values the general rules in `pitfalls.md` produced on it; use them to
-recognise the same traps elsewhere, not as defaults.
+recognize the same traps elsewhere, not as defaults.
 
 | item | value | rule it illustrates |
 |---|---|---|

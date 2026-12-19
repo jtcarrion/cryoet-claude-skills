@@ -15,7 +15,7 @@
 # The job cwd must be the directory relative STAR paths resolve against; with make_optset.py's _abspath files any cwd
 # works. Resubmitting the SAME command continues from the newest COMPLETE iteration (a timeout/crash loses <= 1 iter).
 #
-# Required env: IOS (abspath optimisation set), REF (on the export grid, prep_reference.py), OUT (job dir; run root is
+# Required env: IOS (abspath optimization set), REF (on the export grid, prep_reference.py), OUT (job dir; run root is
 #   $OUT/run), MODE (preread | scratch, from estimate_ram.py), DIAM (particle diameter, A).
 # Optional env (new runs only - a continue inherits everything from the checkpoint except runtime flags):
 #   MASK          solvent mask on the export grid; also turns on --solvent_correct_fsc (without it the mask does not
@@ -77,7 +77,7 @@ export OMP_NUM_THREADS=${NJ}
 export SRUN_CPUS_PER_TASK=${NJ} SLURM_CPU_BIND=none OMPI_MCA_hwloc_base_binding_policy=none
 command -v relion_refine_mpi
 
-# newest iteration whose optimiser, data, sampling and both half models + half maps finished writing
+# newest iteration whose optimizer, data, sampling and both half models + half maps finished writing
 CKPT=""
 for opt in $(find "${OUT}" -maxdepth 1 -name 'run_it*_optimiser.star' 2>/dev/null | sort -V -r); do
     b="${opt%_optimiser.star}"

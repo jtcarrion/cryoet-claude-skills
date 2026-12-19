@@ -5,22 +5,30 @@
 #SBATCH --mem=64G
 #SBATCH --time=04:00:00
 # =============================================================================
-# jolt_step.sbatch - run ONE JOLT step (or the whole chain) on a JOLT project. Flags checked against JOLT main
-# (a613f61) and v0.0.1_beta (4ee871c): import / detect_2d / joint_optimize / filter flags are identical in both.
+# jolt_step.sbatch - run ONE JOLT step (or the whole chain) on a JOLT project. Tested with the commits in versions.sh.
+# An option the installed JOLT does not have stops the job with a message instead of being dropped.
 # Submit through submit_jolt.sh (partition/gres/walltime from the config), or run locally (SCHEDULER=none):
 #   bash jolt_step.sbatch STEP=optimize JPROJ=<jolt project>
 # Parameters are KEY=VALUE arguments (or exported environment variables):
-#   STEP       import | detect | optimize | filter | chain (= import if no jolt.yaml, detect, optimize, filter)
+#   STEP       dog | import | detect | optimize | filter | chain (= import if no jolt.yaml, detect, optimize, filter;
+#              with PICKER=dog: dog, import, optimize, filter)
 #   JPROJ      JOLT project dir (created by import; holds jolt.yaml, detect_2d/, joint_optimize/)   required
+#  dog:      2D picks with the DoG picker instead of Topaz (CPU; DOGPICK_BIN from install_dogpick.sh), written to
+#            <JPROJ>/dog_picks/<TS>/<TS>_picks.star. DOG_MODE=tilt (DIAMETER=<A>) | pyramid (BLOB="D or DMIN:DMAX ..."
+#            and/or RING="DIN/DOUT ...", A, space separated), DOG_TOP_K (1200, shared by all shapes), APIX (default: MRC
+#            header), DOG_EXTRA="<verbatim dogpick flags>"; stacks from WARP_DIR or TILTSTACK_PATH, TS=<subset>
 #  import:   WARP_DIR (Warp processing dir with warp_tiltseries/) required; TOMO_DIMS=X,Y,Z at the tilt-stack pixel
 #            size, or TOMO_REF=<a tomogram reconstructed at that pixel size> to read X,Y,Z from its header;
-#            XML_PATH, TILTSTACK_PATH (dir of <TS>/<TS>.st,.xf,.tlt; default <WARP_DIR>/warp_tiltseries/tiltstack),
+#            XML_PATH (Warp XMLs; JOLT >= ac44279 also takes the ALIGNMENT from them) or XF_PATH (pattern with {ts};
+#            alignment from .xf files), TILTSTACK_PATH (dir of <TS>/<TS>.st,.xf,.tlt; default <WARP_DIR>/warp_tiltseries/tiltstack),
 #            FIDUCIALS=none|imod, PICKS_2D (pattern with {ts}: skip detect), PICKS_FRAME=raw|aligned
 #  detect:   WEIGHTS (default $JOLT_WEIGHTS; 'resnet16' = Topaz's zero-shot model, much weaker), RADIUS (8),
 #            TOP_K (1200) or THRESHOLD, SEED (0), KEEP_TILTS=1 keeps the preprocessed tilts (default: not kept),
 #            ALLOW_ANGPIX=1 to run the 10 A/px generalist weights on stacks at another pixel size (not advised)
 #  optimize: N_JOBS (default: GPUs x JOBS_PER_GPU, JOBS_PER_GPU default 1; capped at the CPU count),
-#            OUTPUT_FRAME=warp|teamtomo (default warp), ITER (1), FREEZE=1 (--freeze_alignments), OUTPUT_DIR
+#            OUTPUT_FRAME=warp|teamtomo (default warp), ITER (1), FREEZE=1 (--freeze_alignments), OUTPUT_DIR,
+#            WRITE_XML=1 (refined alignment in copies of the Warp XMLs, then jolt_to_warp.sbatch), INIT_BA=mlesac|sinkhorn
+#            (default mlesac), SEARCH_RADIUS (tilt-stack px, default 12; not below 8)
 #  filter:   OUT (default <JPROJ>/particles_<tag>.star), INPUT (default <JPROJ>/joint_optimize), MIN_FOM, MAX_RESIDUAL,
 #            MIN_DET, DEDUP (px), BORDER (px), EXCLUDE_TS, KEEP_TS
 #  any step: TS=<comma list> (subset), OVERWRITE=1, EXTRA="<verbatim jolt flags>", CRYOET_PROJECT=<dir with
@@ -38,11 +46,12 @@ source "${CRYOET_LIB:?CRYOET_LIB not set - submit with submit_jolt.sh or export 
 HERE="$(cd "$CRYOET_LIB/.." && pwd)"
 PY="${CRYOET_PYTHON:-python3}"
 : "${STEP:?STEP required (import|detect|optimize|filter|chain)}" "${JPROJ:?JPROJ required}"
-cryoet_have jolt || { echo "ERROR: JOLT is not enabled (JOLT_ENABLED=$JOLT_ENABLED)" >&2; exit 3; }
-cryoet_activate jolt || { echo "ERROR: could not activate JOLT (JOLT_ENV='${JOLT_ENV:-}')" >&2; exit 3; }
+[ "$STEP" = dog ] || cryoet_have jolt || { echo "ERROR: JOLT is not enabled (JOLT_ENABLED=$JOLT_ENABLED)" >&2; exit 3; }
+[ "$STEP" = dog ] || cryoet_activate jolt || { echo "ERROR: could not activate JOLT (JOLT_ENV='${JOLT_ENV:-}')" >&2; exit 3; }
 [ -n "${JOLT_TOPAZ_BIN:-}" ] && export JOLT_TOPAZ_BIN   # Topaz env for detect_2d (activate.sh from install_jolt.sh sets it)
-echo "jolt: $(jolt --version 2>&1)  host: $(hostname)  job: ${SLURM_JOB_ID:-local $$}  step: $STEP"
-[ -n "${JOLT_REPO:-}" ] && [ -d "$JOLT_REPO/.git" ] && echo "JOLT_REPO commit: $(git -C "$JOLT_REPO" rev-parse --short HEAD 2>/dev/null)"
+echo "jolt: $(jolt --version 2>&1 | tail -1)  dogpick: ${DOGPICK_BIN:-none}  host: $(hostname)  job: ${SLURM_JOB_ID:-local $$}  step: $STEP"
+[ -n "${JOLT_HOME:-}" ] && [ -f "$JOLT_HOME/VERSION" ] && grep '^commit=' "$JOLT_HOME/VERSION"
+[ -z "${JOLT_HOME:-}" ] && [ -n "${JOLT_REPO:-}" ] && [ -d "$JOLT_REPO/.git" ] && echo "JOLT_REPO commit: $(git -C "$JOLT_REPO" rev-parse --short HEAD 2>/dev/null)"
 NCPU=${SLURM_CPUS_PER_TASK:-$(nproc)}
 OW=(); [ "${OVERWRITE:-0}" = 1 ] && OW=(--overwrite)
 TSF=(); [ -n "${TS:-}" ] && TSF=(--ts "$TS")
@@ -52,6 +61,35 @@ XF=(${EXTRA:-})
 record() {   # record <step> <done|failed>
   [ -n "${CRYOET_PROJECT:-}" ] && [ -f "$CRYOET_PROJECT/cryoet_project.json" ] || return 0
   "$PY" "$CRYOET_LIB/project_state.py" set "$CRYOET_PROJECT" "stages.jolt-pick-particles.steps.$1" "$2" || true
+}
+
+need() {   # need <jolt command> <flag>: stop if the installed JOLT lacks an option the user asked for
+  jolt "$1" --help 2>&1 | grep -q -- "$2" && return 0
+  echo "ERROR: this JOLT has no '$1 $2'. Install the tested version in a new folder (install_jolt.sh --prefix <new dir>)." >&2
+  return 1
+}
+
+do_dog() {
+  [ -n "${DOGPICK_BIN:-}" ] && [ -x "$DOGPICK_BIN" ] || { echo "ERROR: DOGPICK_BIN is not set or not executable (install_dogpick.sh)" >&2; return 3; }
+  local root="${TILTSTACK_PATH:-${WARP_DIR:+$WARP_DIR/warp_tiltseries/tiltstack}}" mode="${DOG_MODE:-tilt}" a=() st=() x t
+  [ -d "$root" ] || { echo "ERROR: no tilt-stack folder '$root' (WARP_DIR= or TILTSTACK_PATH=)" >&2; return 2; }
+  case "$mode" in
+    tilt) [ -n "${DIAMETER:-}" ] || { echo "ERROR: DOG_MODE=tilt needs DIAMETER=<particle diameter, A>" >&2; return 2; }
+          a=(--diameter "$DIAMETER") ;;
+    pyramid) [ -n "${BLOB:-}${RING:-}" ] || { echo "ERROR: DOG_MODE=pyramid needs BLOB= and/or RING= (A)" >&2; return 2; }
+             for x in ${BLOB:-}; do a+=(--blob "$x"); done; for x in ${RING:-}; do a+=(--ring "$x"); done ;;
+    *) echo "ERROR: DOG_MODE must be tilt or pyramid" >&2; return 2 ;;
+  esac
+  [ -n "${APIX:-}" ] && a+=(--apix "$APIX")
+  for t in $(if [ -n "${TS:-}" ]; then echo "${TS//,/ }"; else ls "$root"; fi); do
+    if [ -f "$root/$t/$t.st" ]; then st+=("$root/$t/$t.st")
+    elif [ -n "${TS:-}" ]; then echo "ERROR: no $root/$t/$t.st" >&2; return 2; fi
+  done
+  [ ${#st[@]} -gt 0 ] || { echo "ERROR: no <TS>/<TS>.st under $root" >&2; return 2; }
+  # shellcheck disable=SC2206
+  a+=(--top_k "${DOG_TOP_K:-1200}" ${DOG_EXTRA:-})
+  echo "+ $DOGPICK_BIN $mode <${#st[@]} stacks> ${a[*]} --out $JPROJ/dog_picks"
+  "$DOGPICK_BIN" "$mode" "${st[@]}" "${a[@]}" --out "$JPROJ/dog_picks"
 }
 
 n_gpus() {
@@ -84,7 +122,9 @@ EOF
   fi
   [ -n "$dims" ] || { echo "ERROR: give TOMO_DIMS=X,Y,Z or TOMO_REF=<tomogram at the tilt-stack pixel size>" >&2; return 2; }
   local a=(--warp_dir "$WARP_DIR" --project_dir "$JPROJ" --tomo_dims_xyz "$dims")
+  [ -n "${XML_PATH:-}" ] && [ -n "${XF_PATH:-}" ] && { echo "ERROR: give XML_PATH or XF_PATH, not both" >&2; return 2; }
   [ -n "${XML_PATH:-}" ] && a+=(--xml_path "$XML_PATH")
+  [ -n "${XF_PATH:-}" ] && { need import --xf_path || return 2; a+=(--xf_path "$XF_PATH"); }
   [ -n "${TILTSTACK_PATH:-}" ] && a+=(--tiltstack_path "$TILTSTACK_PATH")
   [ -n "${FIDUCIALS:-}" ] && a+=(--fiducials "$FIDUCIALS")
   [ -n "${WARP_SETTINGS:-}" ] && a+=(--warp_settings "$WARP_SETTINGS")   # JOLT >= bc79f4d (PR #13)
@@ -127,6 +167,10 @@ do_optimize() {
   [ "${FREEZE:-0}" = 1 ] && a+=(--freeze_alignments)
   [ -n "${OUTPUT_DIR:-}" ] && a+=(--output_dir "$OUTPUT_DIR")
   [ -n "${WARP_SETTINGS:-}" ] && a+=(--warp_settings "$WARP_SETTINGS")   # JOLT >= bc79f4d (PR #13)
+  [ "${WRITE_XML:-0}" = 1 ] && { need joint_optimize --write_xml || return 2; a+=(--write_xml); }
+  [ -n "${INIT_BA:-}" ] && { need joint_optimize --init_ba || return 2; a+=(--init_ba "$INIT_BA"); }
+  [ -n "${SEARCH_RADIUS:-}" ] && { need joint_optimize ' --search_radius' || return 2; a+=(--search_radius "$SEARCH_RADIUS")
+    [ "${SEARCH_RADIUS%%.*}" -ge 8 ] || echo "WARNING: SEARCH_RADIUS=$SEARCH_RADIUS is below 8 px: expect few or zero particles" >&2; }
   echo "+ jolt joint_optimize $JPROJ ${a[*]} ${TSF[*]} ${OW[*]} ${XF[*]}   ($g GPU(s))"
   jolt joint_optimize "$JPROJ" "${a[@]}" "${TSF[@]}" "${OW[@]}" "${XF[@]}"; local rc=$?
   "$PY" "$HERE/jolt_status.py" "${OUTPUT_DIR:-$JPROJ/joint_optimize}" --brief || true
@@ -153,7 +197,7 @@ run_one() {
   local s="$1" rc
   echo; echo "=== $s  $(date '+%F %T')"
   case "$s" in
-    import) do_import ;; detect) do_detect ;; optimize) do_optimize ;; filter) do_filter ;;
+    dog) do_dog ;; import) do_import ;; detect) do_detect ;; optimize) do_optimize ;; filter) do_filter ;;
     *) echo "ERROR: unknown STEP '$s'" >&2; return 2 ;;
   esac
   rc=$?
@@ -161,9 +205,12 @@ run_one() {
   return $rc
 }
 
+# with the DoG picker the picks exist before the import, which registers them
+[ "${PICKER:-topaz}" = dog ] && PICKS_2D="${PICKS_2D:-$JPROJ/dog_picks/{ts\}/{ts\}_picks.star}"
 if [ "$STEP" = chain ]; then
   steps="detect optimize filter"; [ -f "$JPROJ/jolt.yaml" ] && [ "${OVERWRITE:-0}" != 1 ] || steps="import $steps"
   [ -n "${PICKS_2D:-}" ] && steps="${steps/detect /}"
+  [ "${PICKER:-topaz}" = dog ] && steps="dog $steps"
   for s in $steps; do run_one "$s" || exit $?; done
   exit 0
 fi

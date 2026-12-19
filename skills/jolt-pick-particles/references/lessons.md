@@ -14,10 +14,10 @@ when it is broken and how to check. Dataset specifics are in `worked-example-emp
   there by writing the tilt stacks at 10 A/px (Fourier cropping, as WarpTools does when it writes the alignment
   stack at `--angpix 10`); never rescale the model or `--radius` instead. Check: the pixel size `jolt import`
   records in `jolt.yaml` (the job body refuses other pixel sizes with these weights unless told otherwise).
-- **Topaz input must be normalised.** Topaz never standardises images itself; JOLT runs `topaz preprocess -s 1
-  --sample 10` (GMM normalisation, no downsampling) before extraction. Raw tilts in counts (mean ~tens) put a
+- **Topaz input must be normalized.** Topaz never standardizes images itself; JOLT runs `topaz preprocess -s 1
+  --sample 10` (GMM normalization, no downsampling) before extraction. Raw tilts in counts (mean ~tens) put a
   pretrained network out of domain: extraction gives far too few picks, and fine-tuning on such images collapses
-  within a few steps (loss exactly 0, every pixel positive). If you feed your own images or picks, standardise
+  within a few steps (loss exactly 0, every pixel positive). If you feed your own images or picks, standardize
   them first ((x - mean) / sd at least).
 - **Do not denoise for Topaz.** Topaz's denoiser was trained on single-particle micrographs; on in-cell tilts it
   makes smooth blobs that the picker takes for particles. Pick counts across preprocessing variants measure distance
@@ -27,7 +27,7 @@ when it is broken and how to check. Dataset specifics are in `worked-example-emp
   precision. Do not tighten `--top_k` / `--threshold` to "clean up" 2D picks.
 - **Radius = non-maximum-suppression distance in tilt-stack pixels**, about the radius of the smallest particle you
   want; two picks are never closer. The generalist weights were evaluated at `--radius 8` (80 A at 10 A/px) for
-  ribosome-sized particles. Larger radii merge neighbours in crowded cytoplasm; much smaller radii add duplicates.
+  ribosome-sized particles. Larger radii merge neighbors in crowded cytoplasm; much smaller radii add duplicates.
 - **Seed Topaz** (`--seed`): its preprocessing fits a mixture model on a random pixel subset, and unseeded runs
   pick a noticeably different set. Same seed + same version = same picks.
 - **Check that Topaz really uses the GPU.** A CPU-only PyTorch in the Topaz env prints "Falling back to CPU" and
@@ -36,13 +36,14 @@ when it is broken and how to check. Dataset specifics are in `worked-example-emp
 ## 3D (`jolt joint_optimize`)
 
 - **Small search radii can return zero particles.** MLESAC's inlier sigma is a fixed 4 px (not a CLI flag) while
-  the outlier area grows with `--mlesac_search_radius` R; for R below ~6 px even a perfect match scores below the
+  the outlier area grows with the search radius R; for R below ~6 px even a perfect match scores below the
   likelihood gate, so every candidate is rejected. Symptom: `run_status.json` `mlesac.stage_counts.
-  n_candidates_after_likelihood_gate = 0` (`jolt_status.py` flags it). Keep R >= ~8 px (default 12).
+  n_candidates_after_likelihood_gate = 0` (`jolt_status.py` flags it). Keep R >= ~8 px (default 12). R is how far
+  a pick can be off, not the particle size: ~120 A at 10 A/px; at other pixel sizes keep about 120 A (untested).
 - **Bundle adjustment in released JOLT is fixed and on by default.** The research code had a tilt-order bug with
   descending stacks that made bundle adjustment discard almost all particles, so old runs switched it off. In
   released JOLT, do not switch it off by habit; check `ba.status` (ok / diverged / shift_runaway) per series.
-- **`--iter` > 1 only for badly aligned series.** Extra passes re-initialise from the refined alignment; they help
+- **`--iter` > 1 only for badly aligned series.** Extra passes re-initialize from the refined alignment; they help
   when per-tilt errors are several pixels and drift slightly on well-aligned data.
 - **`--n_jobs` = tilt series processed at once.** Default one per GPU; several per GPU is usually fine (each process
   is small) - watch GPU memory and give the job >= n_jobs + 2 CPUs.
@@ -52,7 +53,8 @@ when it is broken and how to check. Dataset specifics are in `worked-example-emp
 - **The figure of merit is not a universal quality ranking.** On crowded in-cell data the old composite FOM ranked
   true vs false 3D points no better than chance, while local density contrast in the tomogram separated them well.
   Released JOLT redefined the FOM on the matched residual and documents `--min_fom 0.4` as a near-lossless clean-up,
-  but on new data check before cutting: run `check_picks.py` (contrast) and compare how many particles each FOM cut
+  but on new data check before cutting, and do not use it on DoG picks (it removed 16-51% of the known particles found;
+  `dog-picker.md`): run `check_picks.py` (contrast) and compare how many particles each FOM cut
   removes (`jolt_status.py --fom 0.4,0.5`). Prefer a contrast cut (`check_picks.py --write --max-cz -2
   --drop-gold`) when the FOM does not track contrast.
 - **Gold beads look like the best particles to a contrast filter.** Drop points whose core is gold-dark

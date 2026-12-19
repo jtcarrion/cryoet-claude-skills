@@ -5,15 +5,15 @@ Each rule is stated as symptom + check. Entry-specific facts live in `worked-exa
 ## Contents
 1. Endpoints and how they behave
 2. Storage and transfer
-3. Trap catalogue (check every entry)
+3. Trap catalog (check every entry)
 4. Patterns that worked
 5. Blind ground truth
 
 ## 1. Endpoints and how they behave
 
-| Purpose | Endpoint | Behaviour |
+| Purpose | Endpoint | Behavior |
 |---|---|---|
-| Entry metadata | `https://www.ebi.ac.uk/empiar/api/entry/<id>/` | JSON keyed `"EMPIAR-<id>"`. `dataset_size` is labelled GB but is **GiB**. `imagesets[].segmentations` can be incomplete. Transient failures happen: retry with backoff |
+| Entry metadata | `https://www.ebi.ac.uk/empiar/api/entry/<id>/` | JSON keyed `"EMPIAR-<id>"`. `dataset_size` is labeled GB but is **GiB**. `imagesets[].segmentations` can be incomplete. Transient failures happen: retry with backoff |
 | EMDB cross-references | `https://www.ebi.ac.uk/emdb/api/entry/EMD-<n>` | title, method, resolution, pixel size, box. Use only for validation unless the user says otherwise |
 | File tree, exact sizes | `ftp://ftp.ebi.ac.uk/empiar/world_availability/<id>/` | anonymous; supports only classic `LIST` (no `MLSD`, no `OPTS MLST`: python `ftplib.mlsd` fails with 500/501). Byte ranges work: read MRC headers without downloading |
 | Bulk transfer | `rsync://ftp.ebi.ac.uk/empiar/world_availability/<id>/` | `--list-only` works; `--partial` resumes; re-runs skip complete files |
@@ -57,10 +57,10 @@ Each rule is stated as symptom + check. Entry-specific facts live in `worked-exa
 - The verifying python must exist on the transfer node. An env in `$HOME` may not be mounted there, so
   `download.sbatch` falls back to `python3`.
 
-## 3. Trap catalogue (check every entry)
+## 3. Trap catalog (check every entry)
 
 Metadata vs reality
-- API size in GiB labelled GB. Check: manifest total in GB and GiB.
+- API size in GiB labeled GB. Check: manifest total in GB and GiB.
 - API file/segmentation lists incomplete. Check: compare API counts with the manifest.
 - README and file names disagree (e.g. a gain reference whose name covers fewer series than the README says).
   Check: **mdoc acquisition dates** (`mdoc_summary.py` date column) give the sessions; gain/dark references
@@ -102,7 +102,7 @@ Layout
 - Treat the mdoc tilt axis and a deposited map's hand as unverified until tested.
 
 Annotations
-- Particle lists are in the frame of the deposited tomogram: its binning, size, centre and Z convention, which
+- Particle lists are in the frame of the deposited tomogram: its binning, size, center and Z convention, which
   differ from a new reconstruction. Record the frame (binning, pixel size, tomogram dims) next to the coordinates.
   Mapping them to a new reconstruction is a later, checked step.
 - Annotation completeness is unknown: an unannotated pick is not automatically a false positive.
@@ -113,7 +113,7 @@ Annotations
   Ask about destination and tiers with concrete numbers.
 - **Tiers.** What the pipeline needs (frames, gain, mdocs, alignments, small annotation files) vs. what it does
   not (label volumes, deposited stacks, all tomograms). A typical cryo-ET entry with segmentations: needed ≈ 15–20 %
-  of the entry. One or two deposited tomograms are a cheap geometry reference (thickness, centre).
+  of the entry. One or two deposited tomograms are a cheap geometry reference (thickness, center).
 - **Cache.** Set `--cache` / `EMPIAR_CACHE_DIR` so a second session re-reads instead of re-asking EBI.
 - **One curl session** for many small files (`fetch_files.py`), size-verified.
 - **Selections as regexes on the manifest** (`select_files.py`): reproducible, reviewable, and the same regexes

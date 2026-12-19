@@ -29,7 +29,7 @@
 #  * Warp embeds the pixel size in stack names, so different --output_angpix coexist; the SAME pixel size with a
 #    different particle set clobbers stacks by index and silently corrupts the older STAR -> use OUTPROC.
 #  * --input_data lists must be on shared storage (compute nodes cannot see the login node's /tmp).
-#  * Some WarpTools 2.x builds write an EMPTY _rlnTomoParticlesFile in their optimisation set -> make_optset.py
+#  * Some WarpTools 2.x builds write an EMPTY _rlnTomoParticlesFile in their optimization set -> make_optset.py
 #    writes our own with absolute paths.
 # Coordinates in the OUTPUT STAR are in export pixels (_rlnImagePixelSize), not tilt-series pixels.
 # =============================================================================
@@ -81,7 +81,7 @@ WarpTools ts_export_particles \
 echo "WarpTools rc=${RC}"
 (( RC == 0 )) || exit "${RC}"
 
-# own optimisation set + absolute image paths + checks (counts, premultiplied flag, units, Cs, stale optics)
+# own optimization set + absolute image paths + checks (counts, premultiplied flag, units, Cs, stale optics)
 CHK=(--star "${OUTSTAR}" --premult "${PREMULT}" --angpix "${ANGPIX}" --box "${BOX}")
 [[ -n "${EXPECTED_N:-}" ]] && CHK+=(--expected-n "${EXPECTED_N}")
 [[ -n "${EXPECTED_TS:-}" ]] && CHK+=(--expected-ts "${EXPECTED_TS}")

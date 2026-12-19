@@ -1,11 +1,11 @@
 ---
 name: tm-pick-particles
-description: Pick particles of a KNOWN structure in cryo-ET tomograms by template matching with WarpTools ts_template_match on a WarpTools project, with the controls that make a template-matching result mean something - a contrast check (Warp TM needs bright protein; tomograms reconstructed with --dont_invert are dark and give wrong peaks with no error), a private processing folder with bright reconstructions, a template set made from an EMDB map or your own map (the template, its mirror for the hand test, a shape-only low-pass null and a featureless cylinder null), a positive control on a species with known positions to prove the set-up and calibrate the threshold, scoring against the nulls and the positive control with raw counts, a cross-template score check at the same positions, threshold selection with threshold_picks, and the hand-off of a particle STAR (normalised coordinates) to relion-refine. Use this whenever the user wants template matching, to find a known complex (from an EMDB entry or a PDB model) in tomograms, mentions ts_template_match, pytom-match-pick-like searches, cross-correlation picking or a CC/score threshold, asks whether a TM hit is real, why TM finds gold or membranes, or which TM threshold to use - even if they only say "find GroEL in my tomograms" or "search for this EMDB map".
+description: Pick particles of a KNOWN structure in cryo-ET tomograms by template matching with WarpTools ts_template_match on a WarpTools project, with the controls that make a template-matching result mean something - a contrast check (Warp TM needs bright protein; tomograms reconstructed with --dont_invert are dark and give wrong peaks with no error), a private processing folder with bright reconstructions, a template set made from an EMDB map or your own map (the template, its mirror for the hand test, a shape-only low-pass null and a featureless cylinder null), a positive control on a species with known positions to prove the set-up and calibrate the threshold, scoring against the nulls and the positive control with raw counts, a cross-template score check at the same positions, threshold selection with threshold_picks, and the hand-off of a particle STAR (normalized coordinates) to relion-refine. Use this whenever the user wants template matching, to find a known complex (from an EMDB entry or a PDB model) in tomograms, mentions ts_template_match, pytom-match-pick-like searches, cross-correlation picking or a CC/score threshold, asks whether a TM hit is real, why TM finds gold or membranes, or which TM threshold to use - even if they only say "find GroEL in my tomograms" or "search for this EMDB map".
 ---
 
 # Template matching: known structure -> controlled WarpTools TM -> checked particle STAR
 
-WarpTools `ts_template_match` correlates a template with every tomogram over all orientations (local-SD normalised,
+WarpTools `ts_template_match` correlates a template with every tomogram over all orientations (local-SD normalized,
 then divided by the 68th percentile of |score|) and writes per-tomogram peak lists. A score on its own proves nothing:
 gold, membranes and any blob of the right size score well. This skill runs TM **with controls** - a positive control
 that proves the set-up works on this data, a mirrored template for the hand, and two null templates (the target
@@ -48,7 +48,7 @@ cryoet_have warp || echo "WarpTools NOT CONFIGURED"
 | template set | `<templates>/<name>{,_mirror,_shape,_cyl}.mrc`, `<name>_templates.json` | produced | this skill (`make_templates.py`) |
 | TM peaks + score volumes | `<TMPROC>/matching/<ts>_<A>Apx_<run>.star`, `..._<run>_{corr,angleid}.mrc` | produced | this skill (`tm_run.sbatch`) |
 | scores vs controls | `score_tm.py --json`, `cross_scores.py` output | produced | this skill |
-| selected particles (normalised 0-1 coordinates) | `<TMPROC>/matching/<ts>_<A>Apx_<out_suffix>.star`, combined STAR | produced -> consumed | this skill -> relion-refine (export with `NORMALIZED_COORDS=1`) |
+| selected particles (normalized 0-1 coordinates) | `<TMPROC>/matching/<ts>_<A>Apx_<out_suffix>.star`, combined STAR | produced -> consumed | this skill -> relion-refine (export with `NORMALIZED_COORDS=1`) |
 
 Project record (`<PROJECT>/cryoet_project.json`, if any): read inputs with
 `"$CRYOET_PYTHON" "$S/scripts/_lib/project_state.py" get <PROJECT> stages.warptools-preprocess`. Record:
@@ -111,7 +111,7 @@ what each threshold keeps.
    the flags against `--help`, then submit only after the user agrees:
    `CRYOET_SBATCH_OPTS="-o <log>/tm_%j.out" SETTINGS=<.settings> TMPROC=<TMPROC> TOMO_ANGPIX=<A> RUNS=<runs.txt> SERIES="<ts>" TOMOSTAR_DIR=<dir> cryoet_submit gpu <G> <HH:MM:SS> "$S/scripts/tm_run.sbatch"`
    Defaults: `--subdivisions 3` (7.5 deg), `--npeaks 2000`, `--peak_distance` 0.75 x diameter - for crowded targets
-   set `PEAK_DIST` below the 5th percentile of the known nearest-neighbour distance (`score_tm.py` prints it) and
+   set `PEAK_DIST` below the 5th percentile of the known nearest-neighbor distance (`score_tm.py` prints it) and
    raise `NPEAKS` to several times the expected copies. Memory: the job default 64G fits ~10 A/px; give ~12-16x the
    float32 tomogram size at finer pixel sizes (`CRYOET_SBATCH_OPTS="--mem=128G"` for an 8 GB tomogram). Each run gets
    its own template file name, so score volumes cannot overwrite each other (General rules). Measured times go to
@@ -169,7 +169,7 @@ what each threshold keeps.
   overwrite each other's volumes, without error. `tm_run.sbatch` gives every run its own file name.
 - **Hand.** An EMDB map may be mirrored relative to your tomograms; the wrong hand still finds particles, just far
   fewer. Check: the positive control, both hands; apply the winning convention to every EMDB template.
-- **Scores are relative.** After Warp's normalisation a "good" score differs between datasets, pixel sizes and
+- **Scores are relative.** After Warp's normalization a "good" score differs between datasets, pixel sizes and
   templates; a fixed cut such as 3 can drop most true particles of a large complex. Calibrate on the positive control.
 - **Gold and membranes score high** with any compact or edge-like template. `score_tm.py` removes peaks near very
   bright blobs (gold) and reports them; the cylinder null shows how much a featureless shape scores.
@@ -184,12 +184,12 @@ what each threshold keeps.
   A second limit: Warp FFTs `--batch_angles` (default 8) orientations at once over the whole padded tomogram; padded
   voxels x batch above ~4 G dies with `CUFFT_EXEC_FAILED` (7.84 A/px, 1024x1024x512). `tm_cost.py` exits 5 with a safe
   value and `tm_run.sbatch` adds `--batch_angles` itself; it costs no speed per orientation.
-- **Validate every re-made template on known positions before spending on it.** A re-aligned, re-centred or
-  symmetrised copy of a working map can fail even when it correlates 0.98 with the original after rotation: a
+- **Validate every re-made template on known positions before spending on it.** A re-aligned, re-centered or
+  symmetrized copy of a working map can fail even when it correlates 0.98 with the original after rotation: a
   C2-aligned nucleosome map found 4-7/412 known positions (with C1 or C2) where the original found 59 (lessons 19).
   Run the copy and the original side by side at 15 deg on one tomogram (minutes) and require similar recall; likewise
   run C1 next to any `--symmetry Cn` search before trusting the symmetric one.
-- **Coordinates.** TM STARs hold coordinates normalised to 0-1 of the tomogram; export with normalised coordinates
+- **Coordinates.** TM STARs hold coordinates normalized to 0-1 of the tomogram; export with normalized coordinates
   or multiply by the tomogram size in voxels first. Same alignment for picks and export (the TM folder's XMLs).
 - **Whitening.** Measure, do not assume: compare a run with and without `--whiten` on the control (it may change
   nothing). Use a separate template file name for the second run.
@@ -198,9 +198,9 @@ what each threshold keeps.
 - **Incomplete references.** A published subset makes precision meaningless (unmatched peaks may be real): read recall
   vs peaks taken against the shifted-reference chance, and count peaks outside a compartment mask as the false-positive
   rate. Recall is optimistic when the template was averaged from those particles.
-- **Crowded targets.** `--peak_distance` above the true neighbour distance merges particles; set it from the reference's
-  nearest-neighbour distances and raise `--npeaks`.
-- **Report raw counts** with every precision/recall (matched / labelled, peaks, chance level).
+- **Crowded targets.** `--peak_distance` above the true neighbor distance merges particles; set it from the reference's
+  nearest-neighbor distances and raise `--npeaks`.
+- **Report raw counts** with every precision/recall (matched / labeled, peaks, chance level).
 
 <!-- TODO(jolt-preprint) -->
 - **Abundant targets with a trained 2D detector.** If `cryoet_have jolt` succeeds and the target is abundant and

@@ -11,12 +11,12 @@ detailed, featureless blobs -> ~0), occupied volume relative to the consensus, b
 Why band CC as well as lp20 CC: a blurred, featureless envelope still scores 0.8-0.95 lp20 CC against a 20 A map, so
 lp20 alone cannot flag 'blob' classes; on other sets lp20 separates junk better. The ranking combines both ranks;
 read it together with detail, counts and the per-class particle images.
-The consensus is resampled (real space, about the centre) onto the tomoDRGN grid (box from the class volumes, --apix);
+The consensus is resampled (real space, about the center) onto the tomoDRGN grid (box from the class volumes, --apix);
 it must be in the SAME particle frame (a RELION refinement of these particles is ideal).
 --polarity: sign of the CC of a generated volume vs the consensus. Clearly negative = trained on the wrong data
 polarity (flip UNINVERT for the real run, or generate volumes with --invert); report it before the full training.
 Class volumes are tomoDRGN analyze's kmeans<k>/vol_<NNN>.mrc (NNN = 0-based class index = labels.pkl value).
-Assumes cubic boxes centred on the particle in both maps. Point --analyze at ONE analyze.<E>_k<k> folder.
+Assumes cubic boxes centered on the particle in both maps. Point --analyze at ONE analyze.<E>_k<k> folder.
 Outputs: classes.tsv, montage.png (central slices), summary.txt. CPU only, minutes. Needs numpy, scipy, mrcfile
 (matplotlib for the montage): run with $CRYOET_PYTHON.
 """

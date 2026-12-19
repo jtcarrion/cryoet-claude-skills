@@ -5,12 +5,12 @@
                       [--ref independent_map.mrc --ref-apix A] [--csv out.csv]
 
 Method (self-contained; numpy + scipy + mrcfile; cubic boxes only):
-  * the mask is RESCALED by pixel size (ndimage.zoom) BEFORE centre-padding/cropping to the half-map box. Padding a
+  * the mask is RESCALED by pixel size (ndimage.zoom) BEFORE center-padding/cropping to the half-map box. Padding a
     mask made at a coarser pixel into a finer box without rescaling shrinks it in Angstrom and manufactures a fake,
     better resolution - the fscrand_hi check below catches it.
-  * corrected FSC: phase-randomise both halves beyond the shell where the UNMASKED FSC first drops below 0.8,
+  * corrected FSC: phase-randomize both halves beyond the shell where the UNMASKED FSC first drops below 0.8,
     then FSC_true = (FSC_masked - FSC_rand) / (1 - FSC_rand) beyond that shell + 2.
-  * fscrand_hi = max |FSC of the masked phase-randomised halves| at resolutions finer than 12 A. Must be <= 0.05,
+  * fscrand_hi = max |FSC of the masked phase-randomized halves| at resolutions finer than 12 A. Must be <= 0.05,
     or the mask edge is manufacturing correlation.
 Why: M grows any input mask by ~1.5 x GlobalRes (A) before its own FSC, so M's reported number is NOT comparable to a
 RELION number on the same particles. Always re-measure M half-maps on the RELION mask.

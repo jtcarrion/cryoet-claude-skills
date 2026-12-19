@@ -6,7 +6,7 @@
 
 Outputs are written next to the spec unless "out" is absolute. Stdlib only; Python 3.6+; files are always UTF-8
 (use --ascii, or "ascii_labels": true in the style, for '<=4.5 A' instead of the Unicode key labels).
-Appearance (background, lighting, silhouettes, colours, label placement) comes from the style (styles/*.json,
+Appearance (background, lighting, silhouettes, colors, label placement) comes from the style (styles/*.json,
 CHIMERAX_STYLE); the rules (close session, step 1, dust, nesting, #!N, no tile) are not style and always apply.
 
 Spec (keys optional unless marked *):
@@ -20,7 +20,7 @@ Spec (keys optional unless marked *):
      "name": "Map A 4.1 A",                       model name
      "apix": 1.06,                              * nominal pixel size (A) - sets the default dust size
      "level": 0.0123,                           * from calc_level.py
-     "locres": "maps/A_locres.mrc",               filled local-resolution map on the same grid -> coloured by it
+     "locres": "maps/A_locres.mrc",               filled local-resolution map on the same grid -> colored by it
      "color": "#b4b4b4",                          used when there is no locres (default: style map_color)
      "style": "surface",                          surface | mesh
      "transparency": 0.0,                         0-1; default 0 (or the style's overview value, see "overview")
@@ -28,12 +28,12 @@ Spec (keys optional unless marked *):
      "label": "Map A, 4.1 A",                     2D label above the map
      "dust_size": 10.6,                           A; default style dust_factor x apix
      "dust": true, "dust_reason": "..."},         dust=false only with a stated reason (written to the header)
-     "masking": "soft mask mask_soft.mrc applied (unmasked box has neighbouring cell density)"
+     "masking": "soft mask mask_soft.mrc applied (unmasked box has neighboring cell density)"
                                                   what was displayed: masked or unmasked, and why (header line)
   ],
   "in_cell": true,                                in-cell / in-tomogram data: every map must state "masking"
   "layout": {"x_step": 400.0},                    side-by-side shift per map (A) when a map has no "matrix"
-  "palette": {"best": 4.0, "worst": 10.0},        local-resolution range; style palette colours, first = best
+  "palette": {"best": 4.0, "worst": 10.0},        local-resolution range; style palette colors, first = best
   "key": true,
   "models": [{"file": "model.cif", "name": "model fitted", "show": true, "ligand": "ATP"}],
   "overview": {"maps": [0], "map_transparency": 0.65},   maps made transparent so the model shows (default: map 0)
@@ -110,7 +110,7 @@ def build(spec, st, style_name, version, ascii_):
         for m in maps:
             if not m.get("masking"):
                 raise SystemExit("\"in_cell\": true - map %s needs \"masking\" (soft-masked or unmasked, and why): an "
-                                 "unmasked in-cell box usually contains neighbouring cell density" % m["file"])
+                                 "unmasked in-cell box usually contains neighboring cell density" % m["file"])
     dust_lines = []
     for m, d in zip(maps, ids):
         if m.get("dust", True):
@@ -128,7 +128,7 @@ def build(spec, st, style_name, version, ascii_):
         "Style: %s (appearance only; check_cxc.py reads this line). Written by the chimerax-figures skill for ChimeraX %s." % (style_name, version),
         "Open from INSIDE this folder:  cd <folder>  then  open " + os.path.basename(spec["out"]),
         "#!N = volume model N only (volume, rename). Its displayed surface is the child #N.1: surface dust and color sample "
-        "must target #N.1 (#!N has no surfaces). Local-resolution maps are children (#N.5) of their density, so moves keep colours attached."])
+        "must target #N.1 (#!N has no surfaces). Local-resolution maps are children (#N.5) of their density, so moves keep colors attached."])
     L += ["close session"] + cxstyle.style_block(st)
 
     # 1. open everything; record ids as assigned at open time
@@ -150,7 +150,7 @@ def build(spec, st, style_name, version, ascii_):
         if l:
             L.append("rename #%d id #%d.5" % (l, d))
 
-    # 3. per map: name, placement, level, dust, colour
+    # 3. per map: name, placement, level, dust, color
     x_step = spec.get("layout", {}).get("x_step")
     for k, (m, d, l) in enumerate(zip(maps, dens, locs)):
         L.append("rename #!%d %s" % (d, q(m.get("name", os.path.basename(m["file"])))))
@@ -196,7 +196,7 @@ def build(spec, st, style_name, version, ascii_):
     if n > 1 and st.get("independent_rotation", True):
         L.append('mousemode right "rotate independent"')
     if any(locs):
-        L.append("# If colours ever look stale (e.g. after using the Surface Color panel):  open recolor.cxc")
+        L.append("# If colors ever look stale (e.g. after using the Surface Color panel):  open recolor.cxc")
     if spec.get("save_png"):
         p = spec["save_png"]
         L.append("# Image:  save %s width %d supersample %d" % (p["file"], p.get("width", 3000), p.get("supersample", 3)))
@@ -205,7 +205,7 @@ def build(spec, st, style_name, version, ascii_):
     out = {"main": L}
 
     if any(locs):
-        R = comment(["Re-apply the local-resolution colouring (%s palette, %g-%g A). Run with:  open recolor.cxc"
+        R = comment(["Re-apply the local-resolution coloring (%s palette, %g-%g A). Run with:  open recolor.cxc"
                      % (st["palette"].get("name", "custom"), pal["best"], pal["worst"])])
         R += ["color sample #%d.1 map #%d.5 %s" % (d, d, pal_s) for d, l in zip(dens, locs) if l]
         out["recolor"] = R

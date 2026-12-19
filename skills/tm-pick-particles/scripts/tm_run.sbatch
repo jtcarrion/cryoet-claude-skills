@@ -8,7 +8,7 @@
 #      TOMO_ANGPIX, RUNS (file: one run per line  name|template.mrc|template_angpix|diameter_A|symmetry[|extra flags[|series]]
 #      - series: space/comma list for THIS run only, e.g. controls on 3 series and an extra template on 1),
 #      optional SERIES ("ts1 ts2", needs TOMOSTAR_DIR), SUBDIV (3 = 7.5 deg), NPEAKS (2000), PEAK_DIST (A; default
-#      0.75 x diameter; set it below the 5th percentile of known nearest-neighbour distances for crowded targets),
+#      0.75 x diameter; set it below the 5th percentile of known nearest-neighbor distances for crowded targets),
 #      MAX_MISSING (2), DEVICES (default all visible), EXTRA_FLAGS (all runs), CONTRAST_GATE (1 = run
 #      check_contrast.py first: stop on DARK, warn on UNCLEAR; REF_STAR + REF_ANGPIX = known positions for
 #      gold-free samples; needs CRYOET_PYTHON with numpy).
@@ -21,7 +21,7 @@
 # Every run gets its OWN template file name (<TMPROC>/tm_templates/<name>.mrc -> symlink): WarpTools names the
 # _corr/_angleid volumes after the template FILE (--override_suffix renames only the STAR), so two runs that share a
 # template file overwrite each other's volumes. Outputs: <TMPROC>/matching/<ts>_<A>Apx_<name>.star (coordinates
-# normalised 0-1, score = rlnAutopickFigureOfMerit) + <ts>_<A>Apx_<name>_{corr,angleid}.mrc.
+# normalized 0-1, score = rlnAutopickFigureOfMerit) + <ts>_<A>Apx_<name>_{corr,angleid}.mrc.
 # Runs are sequential; each uses all DEVICES across tomograms. Re-running a finished run skips it unless FORCE=1.
 # Submit: CRYOET_SBATCH_OPTS="-o <log>/tm_%j.out" SETTINGS=.. TMPROC=.. TOMO_ANGPIX=10 RUNS=runs.txt \
 #           cryoet_submit gpu <G> <HH:MM:SS> tm_run.sbatch

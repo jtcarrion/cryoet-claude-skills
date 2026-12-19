@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""List every file of an EMPIAR entry with its exact size (anonymous FTP) and summarise by folder and extension.
+"""List every file of an EMPIAR entry with its exact size (anonymous FTP) and summarize by folder and extension.
 
 Writes <out.tsv> with columns path (relative to world_availability/<id>/) and bytes. EBI's FTP server supports
 neither MLSD nor OPTS MLST, so classic unix LIST lines are parsed; symlinks are reported and skipped; a dropped

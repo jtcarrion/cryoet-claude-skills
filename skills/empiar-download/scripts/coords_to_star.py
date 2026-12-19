@@ -9,8 +9,8 @@ matched by --name-regex (default: everything before the first '_<letters>' suffi
 Output columns: rlnTomoName, rlnCoordinateX/Y/Z (as deposited), and - when the deposited tomogram dims are known
 (--dims-tsv with columns tomo nx ny nz, or --dims nx,ny,nz for all) - rlnCenteredCoordinateX/Y/ZAngst =
 (coord - dim/2) * --voxel-angstrom. The header comment records the frame. Points outside [0, dim) are counted and
-reported (a non-zero count usually means swapped columns or the wrong dims). The centred coordinates are still in
-the DEPOSITED tomogram frame; mapping them onto a new reconstruction (size, centre, Z flip) is a separate, checked
+reported (a non-zero count usually means swapped columns or the wrong dims). The centered coordinates are still in
+the DEPOSITED tomogram frame; mapping them onto a new reconstruction (size, center, Z flip) is a separate, checked
 step. Stdlib only, Python 3.6+.
 
 Example:
@@ -100,7 +100,7 @@ def main():
                 line += "\t%.2f\t%.2f\t%.2f" % c
             fh.write(line + "\n")
     print("%s: %d particles in %d tomograms%s; out-of-bounds points: %s" % (
-        a.out_star, len(rows), len(summary), "" if have_c else " (no dims: centred columns omitted)",
+        a.out_star, len(rows), len(summary), "" if have_c else " (no dims: centered columns omitted)",
         bad_total if (dims or fixed) else "n/a"))
     for t, n, bad, d, z0, z1 in summary:
         print("  %-14s %6d  dims=%s  z=%s..%s  out=%d" % (t, n, "x".join(map(str, d)) if d else "?", z0, z1, bad))

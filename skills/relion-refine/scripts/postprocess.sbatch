@@ -23,7 +23,7 @@
 #      ANGPIX (default: _rlnImagePixelSize from DATA_STAR's optics table, DATA_STAR defaulting to $JOBDIR/run_data.star;
 #      NOT the half-map header, which RELION writes rounded, e.g. 2.2526 for 2.25); AUTOB_LOWRES (10); LOCRES (0);
 #      LOCRES_BFAC (default: the global run's fitted B-factor); LOCRES_NP (default SLURM_NTASKS).
-# Reports FSC 0.143 and fscrand_hi = max |phase-randomised masked FSC| at resolutions finer than FSCRAND_RES (12 A).
+# Reports FSC 0.143 and fscrand_hi = max |phase-randomized masked FSC| at resolutions finer than FSCRAND_RES (12 A).
 # It must be <= 0.05; above that the mask edge is manufacturing correlation (dilate the mask and re-run).
 # fscrand_hi cannot see cross-half duplicates - run dedup_audit.py BEFORE refining for that.
 # Compare maps only on ONE mask, never a RELION FSC against M's own FSC (M grows its mask) - re-measure here instead.

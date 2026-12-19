@@ -50,12 +50,12 @@ detected value, options - and wait for the answers. Ask only what detection coul
    approval style). Offer only stages that `check_config.sh` marks ok.
 4. Record: `python3 $S/_lib/project_state.py init <PROJECT> --dataset <name> --angpix .. --kv .. --cs .. --amp ..
    --dose_per_tilt ..`, then `set <PROJECT> intake '<json of all answers>'` and `set <PROJECT> plan '<json>'`.
-5. Summarise the plan back in one table (stage, inputs, compute, the decision gates G1-G6 it will stop at) and get
+5. Summarize the plan back in one table (stage, inputs, compute, the decision gates G1-G6 it will stop at) and get
    an explicit yes before the first submission.
 
 ## 2. Status / "what can I do here"
 Show the `check_config.sh` table, and if a project is given, `python3 $S/_lib/project_state.py get <PROJECT>` and
-`check` (missing paths). Summarise: done stages, the latest particle set and map (with particle counts and
+`check` (missing paths). Summarize: done stages, the latest particle set and map (with particle counts and
 resolution as recorded), and the next sensible stage.
 
 ## 3. Plan
@@ -72,7 +72,8 @@ Agree the plan with the user before any compute. The stage graph and what each n
 - **Picking.** Ask first whether the user already has coordinates (a STAR from any picker or a published set, its
   pixel size and tomogram frame). If not, offer a picking route:
   - **jolt-pick-particles** (when `check_config.sh` shows it `ok`): recommended for abundant targets the Topaz-Tilt
-    weights cover. Joint 3D picking, with optional refinement of the tilt-series alignment.
+    weights cover; its DoG picker route covers other particles of known size. Joint 3D picking, with optional
+    refinement of the tilt-series alignment. It checks for new JOLT code before each run; the user decides.
   - **tm-pick-particles** (needs WarpTools): a KNOWN structure with a map (EMDB or own), run with a positive control
     and null templates; the right route to look for a specific complex.
   - Otherwise an external picker (crYOLO, topaz, ...) and its STAR.

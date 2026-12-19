@@ -7,7 +7,7 @@
    old JOLT output, or --output_frame teamtomo used on Warp tomograms). Nothing wins -> weak picks, wrong tomogram
    or wrong pixel size.
 2. Reference test (needs --ref): recall / precision within 50 and 100 A against a reference coordinate set, with RAW
-   counts (matched / labelled, picks) and a shifted-position control (the same picks moved by --shift-A in x and y,
+   counts (matched / labeled, picks) and a shifted-position control (the same picks moved by --shift-A in x and y,
    wrapped inside the tomogram) so "beyond chance" can be stated.
 3. Optional contrast filter (--write OUT --max-cz Z): writes the picks whose contrast z-score (vs random positions in
    the same tomogram) is <= Z, optionally dropping gold-like points (--drop-gold).
@@ -74,7 +74,7 @@ def read_points(paths, angpix, need_tomo_dims=None):
         for i, n in enumerate(names):
             d = out.setdefault(n, {"xyz": [], "centered": centered, "rows": []})
             if d["centered"] != centered:
-                raise SystemExit("series %s mixes centred and corner coordinates" % n)
+                raise SystemExit("series %s mixes centered and corner coordinates" % n)
             d["xyz"].append(xyz[i])
             d["rows"].append((fi, i))
     for d in out.values():
@@ -229,7 +229,7 @@ def main():
         if d["centered"]:
             t = tomo(ts)
             if t is None:
-                raise SystemExit("centred coordinates for %s need its tomogram (--tomo-dir)" % ts)
+                raise SystemExit("centered coordinates for %s need its tomogram (--tomo-dir)" % ts)
             x += t.size_A / 2.0
         return x
 
@@ -302,6 +302,7 @@ def main():
         radii = [float(r) for r in a.radii.split(",")]
         rs = sorted(set(refs) & set(series)) if a.ts else sorted(refs)
         n_lab = int(sum(len(refs[s]["xyz"]) for s in rs))
+        n_lab_p = int(sum(len(refs[s]["xyz"]) for s in rs if s in picks))
         n_pk = int(sum(len(picks[s]["xyz"]) for s in rs if s in picks))
         missing = [s for s in rs if s not in picks]
         extra = [s for s in series if s not in refs]
@@ -320,7 +321,7 @@ def main():
                 res[r]["rec"] += int((dq <= r).sum()); res[r]["rec_c"] += int((dqc <= r).sum())
                 res[r]["prec"] += int((dp <= r).sum())
                 res[r]["m11"] += one_to_one(p, q, r); res[r]["m11_c"] += one_to_one(pc, q, r)
-        print("\nREFERENCE TEST: %d labelled in %d series, %d picks in those series" % (n_lab, len(rs), n_pk))
+        print("\nREFERENCE TEST: %d labeled in %d series, %d picks in those series" % (n_lab, len(rs), n_pk))
         if missing:
             print("  %d reference series have no picks (count as misses): %s" % (len(missing), ",".join(missing[:10])))
         if extra:
@@ -332,7 +333,10 @@ def main():
                   "one-to-one %d; ~%d beyond chance)   precision %d / %d = %.1f%%"
                   % (r, x["rec"], n_lab, pct(x["rec"], n_lab), x["m11"], x["rec_c"], n_lab, pct(x["rec_c"], n_lab),
                      x["m11_c"], x["m11"] - x["m11_c"], x["prec"], n_pk, pct(x["prec"], n_pk)))
-        report["reference_test"] = {"n_labelled": n_lab, "n_picks": n_pk, "series": rs, "missing": missing,
+            if missing:
+                print("      in the %d picked series only: recall %d / %d = %.1f%%"
+                      % (len(rs) - len(missing), x["rec"], n_lab_p, pct(x["rec"], n_lab_p)))
+        report["reference_test"] = {"n_labelled": n_lab, "n_labelled_picked_series": n_lab_p, "n_picks": n_pk, "series": rs, "missing": missing,
                                     "by_radius": {str(r): res[r] for r in radii}, "shift_A": a.shift_A}
 
     if a.write:
@@ -349,7 +353,8 @@ def main():
             c, cmin = contrast(t, v, h, core, shell)
             cz = (c - mu) / sd
             n_all += len(v); n_out += int((~np.isfinite(cz)).sum())
-            gold = np.isfinite(cmin) & (cmin < a.gold_z)
+            cz, cmin = (np.where(np.isfinite(x), x, np.inf) for x in (cz, cmin))   # unmeasurable: never kept, not gold
+            gold = cmin < a.gold_z
             n_gold += int(gold.sum())
             ok = np.isfinite(cz) & (cz <= a.max_cz) & (~gold if a.drop_gold else True)
             for i in np.nonzero(ok)[0]:

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Make a WarpTools --2d --dont_premultiply particle export safe for tomoDRGN train_vae and write its optimisation set.
+"""Make a WarpTools --2d --dont_premultiply particle export safe for tomoDRGN train_vae and write its optimization set.
 
   prep_tomodrgn_star.py --star <export>_abspath.star [--tomograms <export>_tomograms.star] [--min-tilts 10]
                         [--cs MM] [--polarity-n 200] [--out-stem <dir>/<name>]
 
 Input: a RELION-5-style particle-series STAR from ts_export_particles --2d --dont_premultiply with ABSOLUTE .mrcs paths
 (relion-refine's export step writes <stem>_abspath.star + <stem>_abspath_optimisation_set.star). The tomograms STAR is
-taken from --tomograms, else from the neighbouring *_optimisation_set.star, else <stem>_tomograms.star.
+taken from --tomograms, else from the neighboring *_optimisation_set.star, else <stem>_tomograms.star.
 Checks and fixes, each with its reason:
   * _rlnCtfDataAreCtfPremultiplied must be 0 in optics AND per particle (train on non-premultiplied series).
   * Negative coordinates: tomoDRGN rejects them -> FAIL; drop or clamp them upstream and re-export.
@@ -18,8 +18,8 @@ Checks and fixes, each with its reason:
     value). Per-group refined Cs (e.g. leaked from an M refinement) -> WARN: reset it in the metadata and re-export
     (scripts/_lib/reset_ctf_cs.py).
   * Data polarity, CPU only: central disc vs surrounding ring over --polarity-n particle stacks. Protein BRIGHT
-    (centre > ring) -> keep tomoDRGN's default inversion; protein DARK -> train with UNINVERT=1. Assumes particles are
-    roughly centred and fill 30-90% of the box; confirm on a trained model with review_classes.py --polarity.
+    (center > ring) -> keep tomoDRGN's default inversion; protein DARK -> train with UNINVERT=1. Assumes particles are
+    roughly centered and fill 30-90% of the box; confirm on a trained model with review_classes.py --polarity.
   * In-RAM size estimate (particles x tilts x box^2 x 4 B): if it does not fit the job's memory, train with LAZY=1.
 Writes <stem>_tomodrgn.star and <stem>_tomodrgn_optimisation_set.star (absolute paths). Particle ORDER is preserved:
 tomoDRGN's labels.pkl follows it (one row per particle in --2d), which select_and_map.py relies on.
@@ -67,7 +67,7 @@ def stack_depth(path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--star", required=True, help="particle STAR with absolute .mrcs paths")
-    ap.add_argument("--tomograms", help="tomograms STAR (default: from the neighbouring optimisation set)")
+    ap.add_argument("--tomograms", help="tomograms STAR (default: from the neighboring optimization set)")
     ap.add_argument("--min-tilts", type=int, default=10)
     ap.add_argument("--cs", type=float, help="nominal Cs in mm (default: config MICROSCOPE_CS_MM, else majority value)")
     ap.add_argument("--polarity-n", type=int, default=200, help="stacks sampled for the polarity check")
@@ -158,7 +158,7 @@ def main():
         verdict = ("protein BRIGHT -> keep the default inversion (no UNINVERT)" if frac > 0.8 else
                    "protein DARK -> train with UNINVERT=1 (--uninvert-data)" if frac < 0.2 else
                    "UNCLEAR - inspect a few particle images before training")
-        notes.append("polarity: centre brighter than ring in %.1f%% of %d sampled stacks -> %s"
+        notes.append("polarity: center brighter than ring in %.1f%% of %d sampled stacks -> %s"
                      % (100 * frac, n_ok, verdict))
     except Exception as e:  # noqa: BLE001
         notes.append("polarity check skipped (%s); run it with a python that has numpy + mrcfile" % e)

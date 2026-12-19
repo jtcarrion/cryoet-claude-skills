@@ -16,7 +16,7 @@ script) instead of its surface child #N.1; color sample map not the target's own
 palette; resampling commands;
 several displayed maps but no 'Level rule:' header line; placeholders.
 WARN (style or advice): background / lighting / silhouettes differ from the style; close session not first;
-absolute paths; no colour key with color sample; .cxs saved without includeMaps true.
+absolute paths; no color key with color sample; .cxs saved without includeMaps true.
 """
 import argparse
 import io
@@ -35,7 +35,7 @@ def strip_quotes(s):
 
 
 def bad_hash(cmd):
-    """True if a '#' in the command cannot be an atom spec or a colour, i.e. it is a trailing comment."""
+    """True if a '#' in the command cannot be an atom spec or a color, i.e. it is a trailing comment."""
     for k, seg in enumerate(strip_quotes(cmd).split(";")):
         seg_s = seg.strip()
         if k > 0 and seg_s.startswith("#"):
@@ -193,7 +193,7 @@ def main():
         if not a.closeup:
             add("PASS" if used <= nested else "FAIL", "every sampled map was nested",
                 str(sorted(used - nested)) if used - nested else "")
-        add("PASS" if any(c.startswith("key ") for _, c in cmds) or a.closeup else "WARN", "colour key present")
+        add("PASS" if any(c.startswith("key ") for _, c in cmds) or a.closeup else "WARN", "color key present")
 
     rule = any(re.search(r"(?i)level rule\s*:", l) for l in comments)
     if not a.closeup and shown:

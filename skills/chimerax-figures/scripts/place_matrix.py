@@ -4,7 +4,7 @@
 Input: a docking transform in a JSON file (no docking tool is shipped; any rigid-body search works - see
 references/multimap.md):
     {"A": [[a11,a12,a13],[a21,a22,a23],[a31,a32,a33]], "b_A": [b1,b2,b3]}      (key names: --A-key / --b-key)
-    meaning  x_ref = A . x_mov + b   for physical coordinates in Angstrom, CENTRED on each box (centre = n * pixel / 2),
+    meaning  x_ref = A . x_mov + b   for physical coordinates in Angstrom, CENTERED on each box (center = n * pixel / 2),
     in numpy (z, y, x) order. A is 3x3 and may include a mirror (det -1) when the maps are of opposite hand.
 HAND FLIP CONVENTION (this script): if det(A) < 0 the moving map is mirrored along Z = numpy array axis 0 (the MRC
 section axis; same axis as ChimeraX's `volume flip` default). Voxels are only reordered (mov[::-1]); any map that must

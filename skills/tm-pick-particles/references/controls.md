@@ -1,6 +1,6 @@
 # Controls for template matching, and how to read them
 
-A TM score is a correlation after normalisation; many things score: gold, membrane edges, any dense blob of about the
+A TM score is a correlation after normalization; many things score: gold, membrane edges, any dense blob of about the
 right size. Every claim needs a control that the target must beat.
 
 | control | made by | answers | read |

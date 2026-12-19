@@ -26,7 +26,7 @@ The web API page lists fewer flags than recent builds accept. Always read `WarpT
 | `--device_list`, `--perdevice`, `--task_dir` | GPUs, workers per GPU, task scratch |
 
 Outputs in `<TMPROC>/matching/`:
-- `<ts>_<A>Apx_<suffix>.star`: `rlnCoordinateX/Y/Z` **normalised 0-1**, `rlnAngleRot/Tilt/Psi`, `rlnMicrographName`,
+- `<ts>_<A>Apx_<suffix>.star`: `rlnCoordinateX/Y/Z` **normalized 0-1**, `rlnAngleRot/Tilt/Psi`, `rlnMicrographName`,
   `rlnAutopickFigureOfMerit` (= score). `<suffix>` = `--override_suffix` or the template file stem.
 - `<ts>_<A>Apx_<template file stem>[_flipx]_corr.mrc` and `_angleid.mrc`, named after the template **file**.
 
@@ -36,7 +36,7 @@ half-volume (median ~0, robust SD ~1). Comparable between tomograms of one run, 
 ## threshold_picks
 `--settings --input_processing <TMPROC> --in_suffix <suffix> --out_suffix <new> [--out_combined <file.star>]
 [--minimum <score>] [--maximum <score>] [--top_series <n>] [--top_picks <n>]`
-Writes `<ts>_<A>Apx_<new>.star` per series (and one combined STAR). Coordinates stay normalised.
+Writes `<ts>_<A>Apx_<new>.star` per series (and one combined STAR). Coordinates stay normalized.
 
 ## Export
 `ts_export_particles --input_directory <TMPROC>/matching --input_pattern "*_<suffix>.star" --normalized_coords ...`

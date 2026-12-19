@@ -3,9 +3,9 @@
 
 Duplicate twins in opposite gold-standard halves correlate the half-maps directly, so the FSC is invalid, not just
 optimistic (a few hundred cross-half pairs can turn a ~7 A map into a fake ~5 A one). fscrand_hi cannot see it; the tell is an FSC
-that plateaus at 0.10-0.14 towards Nyquist instead of decaying. It cannot be fixed after refinement.
+that plateaus at 0.10-0.14 toward Nyquist instead of decaying. It cannot be fixed after refinement.
 
-Centres in Angstrom = coordinate x _rlnImagePixelSize (EXPORT pixels, not tilt-series pixels) - _rlnOrigin*Angst.
+Centers in Angstrom = coordinate x _rlnImagePixelSize (EXPORT pixels, not tilt-series pixels) - _rlnOrigin*Angst.
 (Using the tilt-series pixel by mistake silently changes the radius: a "20 A audit" becomes a ~33 A one.)
 Pairs are found per tomogram within --radius A (default 20; anything 5-150 A drops the same set on 70S data).
 
@@ -26,7 +26,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "_li
 import starlite
 
 
-def centres(path, angstrom=False):
+def centers(path, angstrom=False):
     B = starlite.read(path); P = starlite.particles(B); O = B["data_optics"]
     apix = dict(zip(O.values("_rlnOpticsGroup"), O.floats("_rlnImagePixelSize")))
     g = P.values("_rlnOpticsGroup"); px = np.ones(len(g)) if angstrom else np.array([apix[x] for x in g])
@@ -46,7 +46,7 @@ def main():
     ap.add_argument("--coords-angstrom", action="store_true", help="coordinates already in A (fold_origins.py output)")
     ap.add_argument("--against-coords-angstrom", action="store_true", help="--against STAR coordinates already in A")
     a = ap.parse_args()
-    B, P, tomo, xyz, half = centres(a.star, a.coords_angstrom)
+    B, P, tomo, xyz, half = centers(a.star, a.coords_angstrom)
     n = len(xyz); pairs = []
     for t in np.unique(tomo):
         idx = np.where(tomo == t)[0]
@@ -64,10 +64,10 @@ def main():
             d, _ = cKDTree(xyz[idx]).query(xyz[idx], k=2); nn.extend(d[:, 1])
     if nn:
         p = np.percentile(nn, [1, 10, 25, 50])
-        print(f"nearest-neighbour distance p1/p10/p25/p50 = {p[0]:.1f} / {p[1]:.1f} / {p[2]:.1f} / {p[3]:.1f} A "
+        print(f"nearest-neighbor distance p1/p10/p25/p50 = {p[0]:.1f} / {p[1]:.1f} / {p[2]:.1f} / {p[3]:.1f} A "
               "(a bimodal jump from ~1 A to ~particle size means exact re-picks)")
     if a.against:
-        _, _, tomo2, xyz2, _ = centres(a.against, a.against_coords_angstrom); hit = 0
+        _, _, tomo2, xyz2, _ = centers(a.against, a.against_coords_angstrom); hit = 0
         for t in np.unique(tomo):
             i1 = np.where(tomo == t)[0]; i2 = np.where(tomo2 == t)[0]
             if len(i2):

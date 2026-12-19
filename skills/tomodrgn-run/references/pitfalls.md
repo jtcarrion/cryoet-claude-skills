@@ -11,8 +11,8 @@ Checked against tomoDRGN 1.0.5. Function/flag names, not source line numbers, be
 - **Stale per-particle optics columns.** `ts_export_particles` passes unknown input columns through. tomoDRGN merges
   optics into particles keeping the PARTICLE copy, so an old `_rlnImageSize` or pixel size gives a wrong-sized CTF
   with no error. `prep_tomodrgn_star.py` strips them.
-- **Origins.** A refined STAR carries `_rlnOrigin*Angst`; fold them into the centres before re-exporting, or the
-  particles are re-extracted off-centre by the refinement shifts (tens of A is common).
+- **Origins.** A refined STAR carries `_rlnOrigin*Angst`; fold them into the centers before re-exporting, or the
+  particles are re-extracted off-center by the refinement shifts (tens of A is common).
 - **Coordinate units.** Export STARs: export pixels (`_rlnImagePixelSize`). Warp per-series input STARs: the
   `--coords_angpix` units. Mixing them is the usual cause of a failed join.
 - **Cs.** All optics groups should carry the nominal Cs. After M refines Cs per group, exports inherit it; reset the
@@ -21,11 +21,11 @@ Checked against tomoDRGN 1.0.5. Function/flag names, not source line numbers, be
   error. Improve poses before using tomoDRGN for biology; for cleaning, that error is what you want to find.
 
 ## Training
-- **Polarity.** Default: data sign inverted. `--uninvert-data` disables it. Measure with prep's centre-vs-ring test
+- **Polarity.** Default: data sign inverted. `--uninvert-data` disables it. Measure with prep's center-vs-ring test
   and confirm on a trained model with `review_classes.py --polarity` (negative CC = wrong sign). A 1-epoch smoke
   model is usually too weak (|CC| < 0.2, "UNCLEAR").
 - **Learning rate** is for batch 1, scaled by sqrt(batch). With `--multigpu` the batch is global.
-- **Epoch choice.** The loss curve is not a convergence test; use `tomodrgn convergence_vae`. Analyse the epoch you
+- **Epoch choice.** The loss curve is not a convergence test; use `tomodrgn convergence_vae`. Analyze the epoch you
   will select from (default: the last).
 - **Memory.** In RAM (no `--lazy`): ~ particles x tilts x box^2 x 4 bytes, plus overhead; request ~1.5x as `--mem`.
   `--lazy` reads from disk each epoch (slower, little RAM). GPU memory grows with batch, box and model width.
@@ -46,7 +46,7 @@ Checked against tomoDRGN 1.0.5. Function/flag names, not source line numbers, be
 ## Joining results
 - `labels.pkl` has one entry per particle of the STAR train_vae actually used (`<OUTDIR>/*_tomodrgn_preprocessed.star`),
   in its order.
-- Join to other STARs on (tomogram, centre in A) with a per-tomogram KD-tree. A join on `_rlnTomoParticleName` is
+- Join to other STARs on (tomogram, center in A) with a per-tomogram KD-tree. A join on `_rlnTomoParticleName` is
   wrong (renumbered every export) yet looks plausible, because every tilt series still gets matches.
 - Check one-to-one: several kept particles hitting one target means duplicates or a loose tolerance, and inflates
   coverage. `select_and_map.py` fails on it by default.

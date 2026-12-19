@@ -144,7 +144,7 @@ def main(argv=None):
         ap.error("no Cs: pass --cs_mm (read it from the microscope / the XML's <OptionsCTF> / the .settings) "
                  "or set MICROSCOPE_CS_MM in the cryoet-skills config")
     if not 0.0 <= cs <= 10.0:
-        ap.error("--cs_mm %.3f is outside 0-10 mm; Warp stores Cs in millimetres" % cs)
+        ap.error("--cs_mm %.3f is outside 0-10 mm; Warp stores Cs in millimeters" % cs)
     files = list_inputs(a.inputs)
     if not files:
         raise SystemExit("reset_ctf_cs: no *.xml found in %s" % " ".join(a.inputs))

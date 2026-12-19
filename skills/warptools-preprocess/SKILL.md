@@ -150,7 +150,8 @@ whatever folder its source points at). Never point a job at a write-protected ma
 `DIR/<series>/<series>.xf + .tlt`. `A` = the pixel size the .xf shifts were computed at (ask; verify by round-trip).
 Step 4 prints .xf/.tlt/tomostar row counts per series; mismatches mean dropped tilts (cutviews) or the wrong file.
 <!-- TODO(jolt-preprint) -->
-JOLT alignments (optional, unreleased): only if `cryoet_have jolt`; otherwise say JOLT is not enabled and skip. JOLT
+JOLT alignments (optional, pre-release): only if `cryoet_have jolt`; otherwise say JOLT is not enabled and skip. The
+direct route is jolt-pick-particles' `WRITE_XML=1` + `jolt_to_warp.sbatch` (no import). For a separate arm, JOLT also
 writes per-series `.xf`/`.tlt` in the layout above; import them exactly like IMOD's, then check the row ORDER (first/last
 .tlt angle vs the stack order) before trusting residuals.
 
@@ -162,7 +163,7 @@ for alignment/CTF/reconstruct), then read the step's own check block at the end 
 Pending with "ReqNodeNotAvail, Reserved for maintenance" = the time limit runs into a maintenance window: lower it
 (`scontrol update JobId=<id> TimeLimit=03:50:00` on pending jobs, or `submit_chain.sh --time`). A failed step: read
 `logs/<step>_<id>.err` and `<processing>/logs/`; resubmitting resumes (Warp steps skip finished items). Every step exits
-with WarpTools' own rc, so an `afterok` chain stops at the failure. Ask before cancelling a job the user started.
+with WarpTools' own rc, so an `afterok` chain stops at the failure. Ask before canceling a job the user started.
 "Another manager is already using queue dir" = a stale manager: the templates use job-unique `--task_dir`.
 `CUFFT_ALLOC_FAILED` = GPU out of memory (shared GPU or too many workers).
 

@@ -1,17 +1,18 @@
 ---
 name: jolt-pick-particles
-description: Pick 3D particles in cryo-ET tilt series with JOLT (2D Topaz picks on the raw tilt images -> joint 3D particle positions + refined per-tilt alignment) on a WarpTools project, using the pretrained Topaz-Tilt generalist weights - install check (or a public install script that builds the env and downloads the weights), jolt import / detect_2d / joint_optimize / filter as Slurm or local jobs with dependencies, a per-series status table, a particle sanity check on the tomograms (local density contrast vs random and Z-/Y-mirrored positions, which catches a mirrored coordinate frame), recall/precision against a reference coordinate set with raw counts and a shifted control, a contrast-based filter, and the hand-off of a particle STAR (Warp frame) to relion-refine and, optionally, of JOLT's refined alignment to warptools-preprocess. Use this whenever the user wants to pick particles, find particles in their tomograms, says they have no coordinates, mentions JOLT or Topaz-Tilt, asks whether their picks look right or mirrored, how many particles to keep, or whether to use JOLT's refined alignment - even if they only say "I don't have coordinates" or "pick ribosomes".
+description: Pick 3D particles in cryo-ET tilt series with JOLT (2D picks on the raw tilt images from Topaz or the DoG picker -> joint 3D particle positions + refined per-tilt alignment) on a WarpTools project - install and update check (public installers; the user decides on new versions), choosing the 2D picker (pretrained Topaz-Tilt generalist weights, or DoG tilt / pyramid on CPU without training), import / detect / joint_optimize / filter as Slurm or local jobs, per-series status, a sanity check on the tomograms (density contrast vs random and mirrored positions, which catches a mirrored frame), recall/precision against reference coordinates with raw counts, contrast and gold filters, and the hand-off of a particle STAR to relion-refine and of JOLT's refined alignment straight into Warp (--write_xml). Use this whenever the user wants to pick particles, find particles in their tomograms, says they have no coordinates, mentions JOLT, Topaz-Tilt, a DoG or blob picker, pyramid search, asks whether their picks look right or mirrored, how many particles to keep, or whether to use JOLT's refined alignment - even if they only say "I don't have coordinates" or "pick ribosomes".
 ---
 
 # JOLT: raw-tilt 2D picks -> 3D particles + refined alignment -> checked particle STAR
 
 <!-- TODO(jolt-preprint) -->
 JOLT (https://github.com/jtcarrion/jolt, docs https://jtcarrion.github.io/jolt/, GPL-3.0, pre-release 0.0.x) picks
-particles in 2D on every RAW (unaligned) tilt image with Topaz, finds the 3D positions consistent across tilts
+particles in 2D on every RAW (unaligned) tilt image with Topaz (or takes picks from the DoG picker), finds the 3D positions consistent across tilts
 (MLESAC), and refines the particle positions together with the per-tilt shifts (bundle adjustment). It reads a
 WarpTools project and writes per-series 3D particle STARs in the frame of Warp's tomograms plus a refined IMOD
 alignment. This skill installs or checks JOLT, runs the four steps as jobs with the pretrained **Topaz-Tilt
-generalist** weights (Zenodo 10.5281/zenodo.24144234; fine-tuning is out of scope in this version), shows the user
+generalist** weights (Zenodo 10.5281/zenodo.24144234; fine-tuning is out of scope in this version) or with the **DoG
+picker** (`references/dog-picker.md`), shows the user
 what each selection keeps, sanity-checks the picks on the tomograms, and hands a particle set to relion-refine. The
 user decides thresholds and whether to adopt JOLT's alignment; the scripts only measure and report. Never modify the
 JOLT code base; read its source (`$JOLT_REPO`) to answer questions about it.
@@ -30,9 +31,8 @@ cryoet_require CRYOET_PYTHON
 cryoet_have jolt || echo "JOLT NOT ENABLED/INSTALLED"
 ( cryoet_activate jolt && jolt --version && echo "topaz: ${JOLT_TOPAZ_BIN:-$(command -v topaz)}" )
 [ -n "${JOLT_WEIGHTS:-}" ] && [ -f "$JOLT_WEIGHTS" ] || echo "Topaz-Tilt weights missing (JOLT_WEIGHTS)"
-[ -n "${JOLT_REPO:-}" ] && git -C "$JOLT_REPO" log -1 --oneline           # installed commit
-[ -n "${JOLT_REPO:-}" ] && { git -C "$JOLT_REPO" merge-base --is-ancestor bc79f4d HEAD 2>/dev/null \
-  || echo "JOLT older than bc79f4d (minimum): no --warp_settings - reinstall with install_jolt.sh --ref main"; }
+[ -x "${DOGPICK_BIN:-}" ] && "$DOGPICK_BIN" --version || echo "DoG picker not installed (optional, DOGPICK_BIN)"
+python3 "$S/scripts/check_updates.py"                                      # installed vs tested vs newest public code
 cryoet_have warp || echo "WarpTools not configured (needed upstream and for export)"
 [ -n "${SITE_NOTES_FILE:-}" ] && cat "$SITE_NOTES_FILE"                     # site rules - obey them
 ```
@@ -41,10 +41,10 @@ cryoet_have warp || echo "WarpTools not configured (needed upstream and for expo
   the picking**. Offer the public installer, show its plan, and run it only if the user agrees - as a CPU job, never
   on a login node (the conda solve is heavy and needs internet):
   ```bash
-  "$S/scripts/install_jolt.sh" --prefix <DIR> [--ref main] [--cuda <driver CUDA, e.g. 12.4>] --dry-run
+  "$S/scripts/install_jolt.sh" --prefix <DIR> [--ref <commit>|main] [--cuda <driver CUDA, e.g. 12.4>] --dry-run
   cryoet_submit cpu 0 03:00:00 "$S/scripts/install_jolt.sh" --prefix <DIR> --cuda <ver>
   ```
-  It clones github.com/jtcarrion/jolt at `--ref` (records the commit), builds the env from the repo's
+  It clones github.com/jtcarrion/jolt at `--ref` (default: the tested commit; records it), builds the env from the repo's
   `environment.yml` (mamba or conda), installs JOLT non-editable, builds Topaz 0.3.18 in its own CUDA env, downloads
   `topaz_tilt_generalist_v2_ep20.sav` (md5-checked), writes `VERSION` and `activate.sh`, and prints the config lines
   (`JOLT_ENABLED="yes"`, `JOLT_ENV=<DIR>/activate.sh`, `JOLT_WEIGHTS`, `JOLT_REPO`) for the user to add. Otherwise:
@@ -53,8 +53,16 @@ cryoet_have warp || echo "WarpTools not configured (needed upstream and for expo
 - **Weights missing**: `install_jolt.sh --prefix <same DIR>` resumes and only downloads them; or download from
   https://zenodo.org/records/24144234 and set `JOLT_WEIGHTS`. Do not fall back silently to Topaz's zero-shot
   `resnet16` (much lower recall in tilt images); use it only if the user asks.
-- Flags were checked against JOLT `main` (a613f61) and v0.0.1_beta (4ee871c): identical for these four commands
-  (`references/flags.md`). On another version, check `jolt <cmd> -h` before submitting.
+- **DoG picker missing** and the user wants it: `install_dogpick.sh` (CPU job, minutes; `references/dog-picker.md`).
+- **Update check, before every new run.** `check_updates.py` compares the installed JOLT and DoG picker with the commits
+  tested with this skill and with the newest public code. It never changes anything. On `BEHIND`: show the user the
+  listed commits, say whether the newest code has been tested with this skill, and **ask**: keep the installed version
+  or install the newer one? Wait for the answer; do not recommend one as already decided. Install into a NEW `--prefix` (`--ref main` or a commit), never over an
+  existing one, so running projects keep theirs. One version per project: do not switch in the middle, and re-run
+  `import` if a project does move. `OFFLINE` or no shell: say the check was not done and continue.
+- The scripts were tested with the commits in `scripts/versions.sh`. They stop with a message when the installed JOLT
+  lacks an option you ask for (for example `--write_xml`).
+- Name trap: the package is `jolt-cryoet`. Never `pip install jolt`: that is an unrelated project.
 - Helpers: `jolt_status.py` is stdlib (any python3); `check_picks.py` needs numpy + mrcfile (`"$CRYOET_PYTHON"`, or
   the JOLT env's python, which has both).
 
@@ -66,10 +74,11 @@ cryoet_have warp || echo "WarpTools not configured (needed upstream and for expo
 | alignment arm: raw tilt stacks + IMOD alignment | `<warp>/<processing>/tiltstack/<TS>/<TS>.{st,xf,tlt}` (stack at 10 A/px for the generalist weights) | consumed | warptools-preprocess (`arms`, `default_arm`) |
 | tomograms of the same arm, tilt-stack pixel size | `<warp>/<processing>/reconstruction/<TS>_<A>Apx.mrc` | consumed (dims, sanity check) | warptools-preprocess (`tomograms`) |
 | Topaz-Tilt weights | `$JOLT_WEIGHTS` | consumed | `install_jolt.sh` / Zenodo |
-| JOLT project | `<JPROJ>/jolt.yaml`, `detect_2d/<TS>/<TS>_picks.{star,mod}` | produced | this skill (import, detect) |
+| JOLT project + 2D picks | `<JPROJ>/jolt.yaml`, `detect_2d/<TS>/<TS>_picks.{star,mod}` (Topaz) or `dog_picks/<TS>/<TS>_picks.star` (DoG) | produced | this skill (import, detect / dog) |
 | 3D particles per series (Warp frame, tilt-stack px) | `<JPROJ>/joint_optimize/<TS>/<TS>_particles.{star,mod}`, `run_status.json`, `summary.json` | produced | this skill (optimize) |
 | selected particle set | `<JPROJ>/particles_<tag>.star` (+ `.json` counts) or `check_picks.py --write` output | produced -> consumed | this skill -> relion-refine (`ts_export_particles --coords_angpix <tilt-stack A/px>`), tomodrgn-run, m-refine |
 | refined alignment (optional) | `<JPROJ>/joint_optimize/<TS>/<TS>.{xf,tlt}` | produced -> consumed | this skill -> warptools-preprocess `--method import --alignment-angpix <tilt-stack A/px>` (new arm) |
+| refined alignment in Warp's format (`WRITE_XML=1`) | `<JPROJ>/joint_optimize/warp_xml/<TS>.xml`, then `reconstruction/` | produced -> consumed | this skill (`jolt_to_warp.sbatch`) -> relion-refine (`INPROC=`) |
 | QC numbers | `check_picks.py --json`, `jolt_status.py --json` | produced | this skill |
 
 Project record (`<PROJECT>/cryoet_project.json`, if the project has one): read the Warp project, arms and tomograms
@@ -89,8 +98,10 @@ what each cut keeps (raw counts), the frame-test verdict, and the next stage.
 
 1. **Which alignment arm and series.** JOLT refines shifts, not tilt angles or axis: start from the best existing
    alignment. Run 2-3 series first (`TS=a,b,c`) before the whole dataset.
-2. **Particle size** -> `RADIUS` (tilt-stack px, about the particle radius; the generalist weights were benchmarked
-   at 8 px = 80 A for ribosome-sized particles) and `--diameter-A` for `check_picks.py`.
+2. **2D picker**: Topaz-Tilt weights (recommended for ribosome-like particles at 10 A/px) or DoG `tilt` / `pyramid`.
+   Give the table in `references/dog-picker.md` and a recommendation; never switch silently.
+   **Particle size** -> Topaz `RADIUS` (tilt-stack px, about the particle radius; benchmarked at 8 px = 80 A for
+   ribosome-sized particles) or DoG `DIAMETER` (A; compare 0.6x, 0.8x, 1x), and `--diameter-A` for `check_picks.py`.
 3. **Compute**: GPUs and walltime for detect and optimize (minutes per series per GPU; scale with series count),
    and that the jobs may be submitted.
 4. **Selection** (after the run): which cut to apply - show the counts first (gates below).
@@ -111,9 +122,13 @@ what each cut keeps (raw counts), the frame-test verdict, and the next stage.
        JPROJ=<dir>/jolt_<arm> WARP_DIR=<warp processing dir> TOMO_REF=<tomogram.mrc> \
        WARP_SETTINGS=<warp>/warp_tiltseries.settings RADIUS=8 TOP_K=1200 SEED=0 TS=<a,b,c> MIN_FOM=0.4
    ```
-   `WARP_SETTINGS` (JOLT >= bc79f4d) sets the warp-frame tomogram size from WarpTools' own settings; older JOLT reads
-   the XML thickness (see the z-center rule). `all` = import (CPU) -> detect_2d (GPU) -> joint_optimize (GPU) -> filter (CPU), chained with `afterok`; each
-   step alone with `import|detect|optimize|filter` (`--after <jobid>` to chain by hand). `--gpus N` uses N GPUs per
+   **DoG instead of Topaz**: replace `RADIUS=8` by `PICKER=dog DOG_MODE=tilt DIAMETER=<A>` (or `DOG_MODE=pyramid
+   BLOB=<DMIN:DMAX>` / `RING=<DIN/DOUT>`), leave `MIN_FOM` out, and look at the 2D picks first (`submit_jolt.sh dog ...`,
+   then `show_2d_picks.py` next to its shifted control; a full pick budget is not evidence of quality, noise fills it). `WRITE_XML=1` also writes the refined alignment for Warp (step 7; recommended, cheap).
+   `SEARCH_RADIUS` (default 12 px) describes how far a pick can be off, not the particle size: keep 12 at 10 A/px.
+   `WARP_SETTINGS` sets the warp-frame tomogram size from WarpTools' own settings.
+   `all` = import (CPU) -> detect_2d (GPU) -> joint_optimize (GPU) -> filter (CPU), chained with `afterok`; each step
+   alone with `dog|import|detect|optimize|filter` (`--after <jobid>` to chain by hand). `--gpus N` uses N GPUs per
    GPU step; joint_optimize runs `N_JOBS` series at once (default one per GPU; `JOBS_PER_GPU=4..9` is usually fine
    on large GPUs - watch memory) and the job gets `N_JOBS + 2` CPUs. With `SCHEDULER=none`, `all` runs one local
    background job that does the steps in order and stops at the first failure. Logs: `<JPROJ>/logs/`. Every step
@@ -141,51 +156,63 @@ what each cut keeps (raw counts), the frame-test verdict, and the next stage.
    MIN_FOM=<x> [DEDUP=<px>] [BORDER=<px>]` (CPU, seconds; per-gate counts in the `.json`). Let the user choose;
    record the chosen set (`particle_sets`).
    **Gold: a FOM cut does not remove gold.** Gold beads score high (1,183 picks passed FOM >= 0.4 in a 65-series
-   run). Default candidate = FOM >= 0.4 THEN gold removed: run `check_picks.py --star <fom set> ... --write
+   run). **Default candidate for Topaz picks** = FOM >= 0.4 THEN gold removed: run `check_picks.py --star <fom set> ... --write
    <JPROJ>/particles_fom0.4_nogold.star --max-cz 1e9 --drop-gold` (`--max-cz 1e9` = no contrast cut, gold only;
    points outside the volume are dropped too). Report how many gold-like points were removed. Skip only for
    gold-free samples (lamellae without beads) and say so.
+   **Default candidate for DoG picks** = contrast cut with gold removed, NO FOM cut: in our test FOM >= 0.4 removed
+   16-51% of the known particles found from DoG picks (under 1% with Topaz), the contrast cut at most 2 particles.
 6. **Hand-off to relion-refine.** `ts_export_particles --input_star <set> --coords_angpix <tilt-stack A/px>` from the
    processing folder whose alignment the particles belong to (see the alignment gate), then refinement. The map is
    the real test of a pick set: compare with a random-pose control and an external reference (relion-refine).
 7. **Alignment (gate, optional).** Default: keep the original alignment (export from the original arm; exact if
-   `max_shift_px` is ~0 or `FREEZE=1` was used). To test JOLT's refined alignment: warptools-preprocess
-   `--method import --alignments <JPROJ>/joint_optimize --alignment-angpix <tilt-stack A/px> --variant <new arm>`,
-   then `ts_ctf` (mandatory) and `ts_reconstruct`; export the same particles from both arms and compare refined maps
-   on one mask (plus tomogram sharpness / CTF fit). Adopt only on evidence; record the decision. Details:
-   `references/frames-and-alignment.md`.
+   `max_shift_px` is ~0 or `FREEZE=1` was used). To test JOLT's refined alignment, run with `WRITE_XML=1` and then:
+   ```bash
+   cryoet_submit gpu 1 06:00:00 "$S/scripts/jolt_to_warp.sbatch" JPROJ=<JPROJ> WARP_SETTINGS=<warp>/warp_tiltseries.settings \
+       ANGPIX=<A> CTF_ARGS="<the project's ts_ctf options>" RECON_ARGS="<the project's ts_reconstruct options>"
+   ```
+   It runs `ts_ctf` and `ts_reconstruct` inside `joint_optimize/warp_xml/`; the original project is not changed. Then
+   re-run `check_picks.py` on these tomograms and export with relion-refine: `INPROC=<JPROJ>/joint_optimize/warp_xml
+   SERIES=<the finished series> TOMOSTAR_DIR=<warp>/tomostar`. **Always name the series** (`--input_data`): without it
+   Warp also processes every series that has no JOLT XML, unaligned, and reports success. Export the same particles
+   from both alignments and compare refined maps on one mask. Adopt only on evidence; record the decision. The older
+   `.xf`/`.tlt` import route and local alignments: `references/frames-and-alignment.md`.
 
 ## Decision gates (summary)
 
 | gate | show the user | rule |
 |---|---|---|
-| weights | weights file + md5, tilt-stack pixel size | v1 uses the pretrained generalist weights only (no fine-tuning); 10 A/px raw tilts |
+| version | `check_updates.py` verdict + new commits | the user decides; new versions go into a new folder |
+| 2D picker | Topaz or DoG tilt / pyramid, with a recommendation | the user chooses; never a silent switch |
+| weights (Topaz) | weights file + md5, tilt-stack pixel size | v1 uses the pretrained generalist weights only (no fine-tuning); 10 A/px raw tilts |
 | detection | `RADIUS`, `TOP_K`/`THRESHOLD`, 2D picks per series | keep 2D generous (top 1200/tilt); do not tighten to "clean" 2D picks |
 | frame | `check_picks.py` verdict + per-series medians | export only on FRAME OK |
 | selection | counts kept by each FOM / contrast cut, gold removed (+ recall/precision with raw counts if a reference exists) | user chooses; never auto-select; gold dropped unless the sample has none |
-| alignment | per-series shift changes; refined-map comparison of both arms | keep unless the comparison favours JOLT's |
+| alignment | per-series shift changes; refined-map comparison of both arms | keep unless the comparison favors JOLT's |
 
 ## General rules (symptom -> check)
 
 - **Frame.** Released JOLT writes the Warp frame by default (`--output_frame warp`): no mirror on Warp tomograms.
   `--output_frame teamtomo` (TeamTomo / rotated IMOD / CZI portal frame) is Z-mirrored on Warp tomograms. Outputs
   of the research-era pipeline (`BA_residual_filtered_3d.star`) need `z -> NZ - z` on Warp tomograms. Applying a
-  mirror twice (or forgetting one) gives no error, only junk maps. Check: `check_picks.py` frame test (`MIRRORED:
+  mirror twice (or forgetting one) gives no error, only junk maps. A map that is mirrored against a published map is a
+  separate question, decided after refinement. Check: `check_picks.py` frame test (`MIRRORED:
   mirror_z ...`); `run_status.json` `output_frame.name`.
 - **Pixel sizes.** Coordinates are 0-based tilt-stack voxels; `--coords_angpix` = tilt-stack pixel size, not the
   tomogram's if those differ. Wrong value -> particles scaled about the origin (frame test inconclusive).
 - **Same alignment for particles and tomograms.** A refined alignment can move the whole tomogram by voxels; export
   from the folder whose alignment the particles belong to.
 - **Zero particles** in a series with plenty of 2D picks: MLESAC likelihood gate passed 0 candidates
-  (`--mlesac_search_radius` below ~6 px, with its fixed 4 px inlier sigma) - keep the default 12. A whole run near
+  (`SEARCH_RADIUS` below ~6 px, with its fixed 4 px inlier sigma) - keep the default 12. A whole run near
   zero: wrong `--tomo_dims_xyz`, wrong pixel size, or picks on the aligned stack registered as raw.
 - **Bundle adjustment** is fixed in released JOLT; leave it on. `ba.status` diverged / shift_runaway -> inspect the
   named tilts; `--iter 3` helps on badly aligned series, `FREEZE=1` keeps the input alignment.
-- **FOM vs contrast.** On crowded in-cell data a FOM cut may not track particle quality; local density contrast
-  usually does. Compare what each cut keeps before choosing (`references/lessons.md`).
-- **Report raw counts** with every recall/precision (matched / labelled, number of picks, shifted control, beyond
+- **FOM vs contrast.** Always tell the user: on crowded in-cell data a FOM cut may not track particle quality; local
+  density contrast usually does. In our picker test the contrast cut lost fewer known particles than FOM >= 0.4 and
+  removed more of the rest, with both pickers. Show what each cut keeps before choosing (`references/lessons.md`).
+- **Report raw counts** with every recall/precision (matched / labeled, number of picks, shifted control, beyond
   chance). Recall against a published subset is a lower bound on precision; the refined map decides.
-- **Topaz domain.** Raw, unaligned tilts at the weights' pixel size, GMM-normalised by JOLT; no denoising; seeded.
+- **Topaz domain.** Raw, unaligned tilts at the weights' pixel size, GMM-normalized by JOLT; no denoising; seeded.
   A CPU-only Topaz env is ~10x slower (detect log says "Falling back to CPU").
 - **Disk**: detect keeps no preprocessed tilts unless `KEEP_TILTS=1`; scratch goes to `SCRATCH_ROOT` and is removed.
 - **Rows of the refined `.xf` follow the stack order** in released JOLT; check first/last `.tlt` lines against the
@@ -195,5 +222,6 @@ what each cut keeps (raw counts), the frame-test verdict, and the next stage.
 ## References
 - `references/lessons.md` - the hard-won rules in detail (2D detection, 3D, selection, hand-off).
 - `references/frames-and-alignment.md` - coordinate frames, the mirror check, adopting the refined alignment.
-- `references/flags.md` - verified CLI flags (main vs beta) and output files.
+- `references/dog-picker.md` - DoG tilt / pyramid: when to use it, install, size choice, checks.
+- `references/flags.md` - CLI flags of the tested versions and output files.
 - `references/worked-example-empiar10499.md` - a public worked example (bacterial ribosomes, the Zenodo benchmark).

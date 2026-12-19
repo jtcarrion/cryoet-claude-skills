@@ -103,7 +103,7 @@ def ligand_median(v, apix, model, resname, origin):
                     if a.element.name != "H"])
     if xyz.size == 0:
         sys.exit("no heavy atoms of residue %s in %s" % (resname, model))
-    idx = ((xyz - origin)[:, ::-1] / apix).T          # model x,y,z (A) -> array z,y,x indices, honouring the origin
+    idx = ((xyz - origin)[:, ::-1] / apix).T          # model x,y,z (A) -> array z,y,x indices, honoring the origin
     vals = ndimage.map_coordinates(v, idx, order=1, mode="nearest")
     return float(np.median(vals)), int(len(xyz))
 
