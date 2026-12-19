@@ -1,1 +1,0 @@
-#particle lists: x, y, z in voxels, 4xbin (original pixel size 3.37A)

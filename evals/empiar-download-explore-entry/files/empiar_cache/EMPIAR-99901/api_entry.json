@@ -1,0 +1,36 @@
+{
+ "EMPIAR-99901": {
+  "title": "Example tilt series of bacterial cells",
+  "status": "REL",
+  "deposition_date": "2025-01-10",
+  "release_date": "2025-02-10",
+  "update_date": "2025-02-10",
+  "dataset_size": "33.6 GB",
+  "experiment_type": "EMDB",
+  "scale": null,
+  "authors": [
+   {
+    "author": {
+     "name": "Example A"
+    }
+   }
+  ],
+  "citation": [],
+  "cross_references": [],
+  "imagesets": [
+   {
+    "name": "Unaligned tilt movies",
+    "directory": "data",
+    "category": "tilt series",
+    "data_format": "TIFF",
+    "num_images_or_tilt_series": 15,
+    "frames_per_image": 12,
+    "pixel_width": 1.7,
+    "pixel_height": 1.7,
+    "image_width": "3838",
+    "image_height": "3710",
+    "details": "Dose-symmetric tilt series. Sample contains gold fiducials. Each tilt is a movie. DM4 gain reference needs flipping along the Y axis in Warp."
+   }
+  ]
+ }
+}
